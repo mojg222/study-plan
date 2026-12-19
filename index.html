@@ -197,6 +197,12 @@
       <div id="weekList"></div>
     </div>
     <div class="card">
+      <h2>🔔 학원 20분 전 알림</h2>
+      <p>학원표를 아이폰 캘린더 일정으로 만들면, 앱이 닫혀 있어도 학원 시작 20분 전에 캘린더가 알려줘요.</p>
+      <button type="button" class="primary" id="icsBtn">📅 캘린더 알림 파일 만들기</button>
+      <p class="muted small">파일을 연 뒤 <b>모두 추가</b>를 눌러 주세요. 학원표가 바뀌면 다시 만들어 추가하되, 예전 일정이 겹치면 캘린더에서 예전 학원 일정을 지워 주세요.</p>
+    </div>
+    <div class="card">
       <h2 id="academyFormTitle">학원 일정 추가</h2>
       <label>요일 (여러 개 고를 수 있어요)</label>
       <div class="chips" id="dayChips"></div>
@@ -620,6 +626,59 @@ function fallbackCopy(text){
   try{document.execCommand("copy");}catch(e){}
   document.body.removeChild(ta);
 }
+
+/* 캘린더 알림 파일 (.ics, 학원 20분 전) */
+function icsEscape(s){return String(s||"").replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\r?\n/g,"\\n");}
+function icsFold(line){
+  var out=[],cur="",bytes=0;
+  for(var i=0;i<line.length;i++){
+    var ch=line[i],b=ch.charCodeAt(0)<128?1:(ch.charCodeAt(0)<2048?2:3);
+    if(bytes+b>73){out.push(cur);cur=" "+ch;bytes=1+b;}
+    else{cur+=ch;bytes+=b;}
+  }
+  out.push(cur);return out.join("\r\n");
+}
+$("icsBtn").onclick=function(){
+  if(!state.academies.length){toast("먼저 학원 일정을 추가해 주세요 📅");return;}
+  var BYDAY=["MO","TU","WE","TH","FR","SA","SU"];
+  var now=new Date(),todayIdx=(now.getDay()+6)%7;
+  var stamp=now.getUTCFullYear()+pad2(now.getUTCMonth()+1)+pad2(now.getUTCDate())+"T"+
+    pad2(now.getUTCHours())+pad2(now.getUTCMinutes())+pad2(now.getUTCSeconds())+"Z";
+  var lines=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//study-plan//academy//KO","CALSCALE:GREGORIAN",
+    "BEGIN:VTIMEZONE","TZID:Asia/Seoul","BEGIN:STANDARD","DTSTART:19700101T000000",
+    "TZOFFSETFROM:+0900","TZOFFSETTO:+0900","TZNAME:KST","END:STANDARD","END:VTIMEZONE"];
+  state.academies.forEach(function(ac){
+    (ac.days||[]).forEach(function(day){
+      var d=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+      d.setDate(d.getDate()+((day-todayIdx+7)%7));
+      var dateStr=d.getFullYear()+pad2(d.getMonth()+1)+pad2(d.getDate());
+      var title=(ac.subject||"학원")+(ac.name?" · "+ac.name:"");
+      var desc=[];
+      if(ac.place)desc.push("장소: "+ac.place);
+      if(ac.supplies)desc.push("준비물: "+ac.supplies);
+      lines.push("BEGIN:VEVENT",
+        "UID:studyplan-"+ac.id+"-"+day+"@mojg222.github.io",
+        "DTSTAMP:"+stamp,
+        "DTSTART;TZID=Asia/Seoul:"+dateStr+"T"+String(ac.start||"15:00").replace(":","")+"00",
+        "DTEND;TZID=Asia/Seoul:"+dateStr+"T"+String(ac.end||"16:00").replace(":","")+"00",
+        "RRULE:FREQ=WEEKLY;BYDAY="+BYDAY[day],
+        "SUMMARY:"+icsEscape("🏫 "+title),
+        "DESCRIPTION:"+icsEscape(desc.join("\n")||"학원 갈 준비를 해요!"));
+      if(ac.place)lines.push("LOCATION:"+icsEscape(ac.place));
+      lines.push("BEGIN:VALARM","ACTION:DISPLAY",
+        "DESCRIPTION:"+icsEscape("🏫 20분 뒤 "+title+" 시작! 준비물을 챙겨요."),
+        "TRIGGER:-PT20M","END:VALARM","END:VEVENT");
+    });
+  });
+  lines.push("END:VCALENDAR");
+  var blob=new Blob([lines.map(icsFold).join("\r\n")+"\r\n"],{type:"text/calendar;charset=utf-8"});
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="학원-알림.ics";
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
+  toast("캘린더 파일을 만들었어요. 열어서 모두 추가해 주세요 🔔");
+};
 
 /* 백업 */
 $("exportBtn").onclick=function(){
