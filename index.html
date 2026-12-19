@@ -92,6 +92,14 @@
   .hcell .p{font-size:12px;font-weight:800}
   .hcell.hit{background:#e7fff1;border:2px solid #9fe3bd}
   .hcell.todaycell{outline:3px solid var(--brand)}
+  .hcell.blank{background:transparent}
+  .hcell.future{opacity:.45}
+  .hcell{border:0;width:100%;font:inherit;cursor:pointer}
+  .calhead{display:grid;grid-template-columns:repeat(7,1fr);gap:7px;text-align:center;
+    font-weight:800;color:var(--muted);margin:10px 0 7px;font-size:14px}
+  .monthbar{display:flex;align-items:center;gap:8px}
+  .monthbar b{flex:1;text-align:center;font-size:20px}
+  .monthbar button{min-width:52px}
   .badges{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
   .badge{text-align:center;background:#f0f1f8;border-radius:16px;padding:14px 4px;opacity:.45}
   .badge.earned{background:#fff3cf;border:2px solid var(--sun);opacity:1}
@@ -244,9 +252,17 @@
       <div class="badges" id="badgeRow"></div>
     </div>
     <div class="card">
-      <h2>🗓️ 최근 14일</h2>
+      <h2>🗓️ 월별 기록</h2>
+      <div class="monthbar">
+        <button type="button" id="prevMonth" aria-label="지난달">◀</button>
+        <b id="monthLabel"></b>
+        <button type="button" id="nextMonth" aria-label="다음달">▶</button>
+      </div>
+      <div class="calhead"><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span><span>일</span></div>
       <div class="history" id="historyGrid"></div>
-      <p class="muted small">⭐ 달성한 날 · 🌱 계획은 있었지만 아직 · · 계획 없던 날</p>
+      <p class="muted" id="monthSummary" style="font-weight:700"></p>
+      <p class="muted small">⭐ 달성한 날 · 🌱 계획은 있었지만 아직 · · 계획 없던 날<br>날짜를 누르면 그날 계획을 볼 수 있어요.</p>
+      <button type="button" class="ghost" id="thisMonth" style="width:100%">이번 달로 가기</button>
     </div>
   </section>
 
@@ -519,17 +535,51 @@ function renderRecord(){
     return '<div class="badge'+(earned?" earned":"")+'"><span class="medal">'+(earned?"🏅":"🔒")
       +"</span><b>"+n+"일 연속</b><br><span class='small muted'>"+(earned?"획득!":"아직")+"</span></div>";
   }).join("");
-  var cells="";
-  for(var i=13;i>=0;i--){
-    var key=addDaysKey(today,-i),tasks=tasksOf(key),a=calcAchievement(tasks);
+  renderMonthCalendar(today);
+}
+var recordMonth=(function(){var n=new Date();return {y:n.getFullYear(),m:n.getMonth()};})();
+function renderMonthCalendar(today){
+  var y=recordMonth.y,m=recordMonth.m;
+  $("monthLabel").textContent=y+"년 "+(m+1)+"월";
+  var first=new Date(y,m,1),lastDay=new Date(y,m+1,0).getDate();
+  var lead=(first.getDay()+6)%7; /* 월요일 시작 */
+  var cells="",hitDays=0,planDays=0,pctSum=0;
+  for(var b=0;b<lead;b++)cells+='<div class="hcell blank"></div>';
+  for(var day=1;day<=lastDay;day++){
+    var key=y+"-"+pad2(m+1)+"-"+pad2(day),tasks=tasksOf(key),a=calcAchievement(tasks);
     var hit=isAchieved(tasks,state.settings.threshold);
-    cells+='<div class="hcell'+(hit?" hit":"")+(i===0?" todaycell":"")+'">'
-      +'<div class="d">'+DAYS[weekdayIdx(key)]+" "+parseKey(key).getDate()+"일</div>"
+    if(a.planned){planDays++;pctSum+=a.percent;}
+    if(hit)hitDays++;
+    cells+='<button type="button" class="hcell'+(hit?" hit":"")+(key===today?" todaycell":"")
+      +(key>today?" future":"")+'" data-cal-day="'+key+'" aria-label="'+(m+1)+'월 '+day+'일 기록">'
+      +'<div class="d">'+day+"</div>"
       +'<div class="s">'+(hit?"⭐":(a.planned?"🌱":"·"))+"</div>"
-      +'<div class="p">'+(a.planned?a.percent+"%":"-")+"</div></div>";
+      +'<div class="p">'+(a.planned?a.percent+"%":"-")+"</div></button>";
   }
   $("historyGrid").innerHTML=cells;
+  $("monthSummary").textContent=planDays
+    ?"⭐ 달성 "+hitDays+"일 · 계획 있던 날 "+planDays+"일 · 평균 달성률 "+Math.round(pctSum/planDays)+"%"
+    :"이 달에는 아직 계획 기록이 없어요.";
+  document.querySelectorAll("[data-cal-day]").forEach(function(btn){
+    btn.onclick=function(){
+      viewDate=btn.dataset.calDay;resetTaskForm();renderToday();
+      document.querySelector('nav button[data-tab="today"]').click();
+      window.scrollTo({top:0,behavior:"smooth"});
+    };
+  });
 }
+$("prevMonth").onclick=function(){
+  recordMonth.m--;if(recordMonth.m<0){recordMonth.m=11;recordMonth.y--;}
+  renderMonthCalendar(dateKeyOf(new Date()));
+};
+$("nextMonth").onclick=function(){
+  recordMonth.m++;if(recordMonth.m>11){recordMonth.m=0;recordMonth.y++;}
+  renderMonthCalendar(dateKeyOf(new Date()));
+};
+$("thisMonth").onclick=function(){
+  var n=new Date();recordMonth={y:n.getFullYear(),m:n.getMonth()};
+  renderMonthCalendar(dateKeyOf(new Date()));
+};
 
 function renderProfile(){
   $("profileName").value=state.profile.name||"";
