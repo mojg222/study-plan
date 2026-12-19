@@ -98,6 +98,11 @@
   .badge .medal{font-size:34px;display:block}
   .badge b{font-size:14px}
   .warn{background:#fff8e6;border:2px solid #ffd97a;border-radius:16px;padding:14px;line-height:1.55}
+  .weather{display:flex;gap:14px;align-items:center}
+  .weather .wico{font-size:52px;line-height:1}
+  .weather .wtemp{font-size:36px;font-weight:900;line-height:1.1}
+  .weather .wdesc{font-weight:800;font-size:17px}
+  .weather a{color:var(--muted)}
   nav{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);
     border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);
     padding:8px 8px calc(8px + env(safe-area-inset-bottom));z-index:10}
@@ -132,6 +137,14 @@
         <button type="button" class="teal grow" id="copyToday">📋 오늘 계획 복사</button>
       </div>
       <p class="muted" id="dateLabel" style="margin:12px 0 0;font-weight:700"></p>
+    </div>
+
+    <div class="card">
+      <h2>🌤️ 지금 날씨</h2>
+      <div id="weatherBox">
+        <p class="muted" style="margin:0 0 12px">지금 있는 곳의 날씨를 보여줄게요.</p>
+        <button type="button" class="primary" id="weatherBtn">📍 위치 허용하고 날씨 보기</button>
+      </div>
     </div>
 
     <div class="card">
@@ -635,6 +648,81 @@ $("importFile").onchange=function(){
     toast("백업을 불러왔어요 💾");
   }).catch(function(){toast("백업 파일을 읽지 못했어요. 파일을 확인해 주세요.");});
 };
+
+/* 지금 날씨 (현재 위치, Open-Meteo) */
+var WEATHER_KEY="studyPlanWeather.v1";
+function weatherDesc(code){
+  var m={0:["☀️","맑음"],1:["🌤️","대체로 맑음"],2:["⛅","구름 조금"],3:["☁️","흐림"],
+    45:["🌫️","안개"],48:["🌫️","안개"],51:["🌦️","약한 이슬비"],53:["🌦️","이슬비"],55:["🌦️","강한 이슬비"],
+    56:["🌦️","어는 이슬비"],57:["🌦️","어는 이슬비"],61:["🌧️","약한 비"],63:["🌧️","비"],65:["🌧️","강한 비"],
+    66:["🌧️","어는 비"],67:["🌧️","어는 비"],71:["🌨️","약한 눈"],73:["🌨️","눈"],75:["❄️","강한 눈"],
+    77:["🌨️","눈알갱이"],80:["🌦️","약한 소나기"],81:["🌧️","소나기"],82:["⛈️","강한 소나기"],
+    85:["🌨️","눈 소나기"],86:["🌨️","강한 눈 소나기"],95:["⛈️","천둥번개"],96:["⛈️","우박 천둥번개"],99:["⛈️","우박 천둥번개"]};
+  return m[code]||["🌤️","날씨"];
+}
+function renderWeather(w){
+  var d=weatherDesc(w.code);
+  $("weatherBox").innerHTML=
+    '<div class="weather"><div class="wico">'+d[0]+'</div><div>'+
+    '<div class="wtemp">'+Math.round(w.temp)+'°C</div>'+
+    '<div class="wdesc">'+d[1]+' · 체감 '+Math.round(w.feels)+'°C</div>'+
+    '<div class="muted">오늘 최고 '+Math.round(w.max)+'°C · 최저 '+Math.round(w.min)+'°C'+
+    (w.rainProb==null?"":' · 비 올 확률 '+w.rainProb+'%')+'</div>'+
+    '</div></div>'+
+    '<div class="row" style="margin-top:12px"><button type="button" class="ghost smallbtn" id="weatherRefresh">🔄 날씨 새로고침</button>'+
+    '<span class="muted small">날씨: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></span></div>';
+  $("weatherRefresh").onclick=function(){loadWeather(true);};
+}
+function weatherError(msg){
+  $("weatherBox").innerHTML='<p class="muted" style="margin:0 0 12px">'+msg+'</p>'+
+    '<button type="button" class="primary" id="weatherBtn">📍 위치 허용하고 날씨 보기</button>';
+  $("weatherBtn").onclick=function(){loadWeather(true);};
+}
+function fetchWeather(lat,lon){
+  var url="https://api.open-meteo.com/v1/forecast?latitude="+lat+"&longitude="+lon+
+    "&current=temperature_2m,apparent_temperature,weather_code"+
+    "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max"+
+    "&timezone=auto&forecast_days=1";
+  return fetch(url).then(function(r){if(!r.ok)throw new Error("weather");return r.json();})
+    .then(function(j){
+      var w={temp:j.current.temperature_2m,feels:j.current.apparent_temperature,code:j.current.weather_code,
+        max:j.daily.temperature_2m_max[0],min:j.daily.temperature_2m_min[0],
+        rainProb:j.daily.precipitation_probability_max?j.daily.precipitation_probability_max[0]:null,
+        lat:lat,lon:lon,at:Date.now()};
+      try{localStorage.setItem(WEATHER_KEY,JSON.stringify(w));}catch(e){}
+      renderWeather(w);
+    });
+}
+function loadWeather(ask){
+  if(!navigator.geolocation){weatherError("이 폰에서는 위치를 확인할 수 없어요.");return;}
+  $("weatherBox").innerHTML='<p class="muted" style="margin:0">날씨를 불러오는 중이에요…</p>';
+  navigator.geolocation.getCurrentPosition(function(pos){
+    fetchWeather(pos.coords.latitude.toFixed(3),pos.coords.longitude.toFixed(3))
+      .catch(function(){weatherError("날씨를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.");});
+  },function(){
+    weatherError("위치 권한이 꺼져 있어요. 허용하면 지금 있는 곳 날씨를 보여줄게요.");
+  },{timeout:10000,maximumAge:600000});
+}
+(function initWeather(){
+  var saved=null;
+  try{saved=JSON.parse(localStorage.getItem(WEATHER_KEY)||"null");}catch(e){}
+  if(saved&&saved.at&&Date.now()-saved.at<3*60*60*1000){
+    renderWeather(saved);
+    if(navigator.permissions&&navigator.permissions.query){
+      navigator.permissions.query({name:"geolocation"}).then(function(p){
+        if(p.state==="granted")loadWeather(false);
+      }).catch(function(){});
+    }
+    return;
+  }
+  var btn=$("weatherBtn");
+  if(btn)btn.onclick=function(){loadWeather(true);};
+  if(navigator.permissions&&navigator.permissions.query){
+    navigator.permissions.query({name:"geolocation"}).then(function(p){
+      if(p.state==="granted")loadWeather(false);
+    }).catch(function(){});
+  }
+})();
 
 /* 시작 */
 fillSubjects($("taskSubject"));
