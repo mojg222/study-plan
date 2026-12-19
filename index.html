@@ -1,0 +1,652 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#6c5ce7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="학습계획">
+<title>학원·학습 계획</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<style>
+  :root{
+    --bg:#f4f6ff; --card:#fff; --ink:#23233a; --muted:#6b6f8a; --line:#e3e6f5;
+    --brand:#6c5ce7; --brand2:#00b8a9; --sun:#ffb020; --pink:#ff6b9d; --good:#12b76a;
+    --danger:#e5484d; --radius:20px; --shadow:0 8px 24px rgba(60,55,140,.10);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Segoe UI",sans-serif;
+    padding-bottom:calc(92px + env(safe-area-inset-bottom));}
+  header{background:linear-gradient(135deg,#6c5ce7,#00b8a9);color:#fff;
+    padding:calc(18px + env(safe-area-inset-top)) 18px 20px;border-radius:0 0 28px 28px;}
+  header h1{margin:0;font-size:28px;letter-spacing:-.5px}
+  header p{margin:6px 0 0;opacity:.92;font-size:15px}
+  main{max-width:760px;margin:0 auto;padding:16px 14px 8px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:16px;margin:0 0 14px}
+  .card h2{margin:0 0 12px;font-size:20px}
+  .card h3{margin:18px 0 8px;font-size:17px}
+  .muted{color:var(--muted)} .small{font-size:13px}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .grow{flex:1}
+  label{display:block;font-weight:700;margin:12px 0 6px;font-size:15px}
+  input,select,textarea{width:100%;min-height:52px;border:2px solid var(--line);border-radius:14px;
+    padding:12px 14px;font-size:16px;background:#fbfbff;color:var(--ink)}
+  input:focus,select:focus,textarea:focus{outline:3px solid rgba(108,92,231,.25);border-color:var(--brand)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  button{border:0;border-radius:14px;min-height:52px;padding:12px 16px;font-size:16px;font-weight:800;
+    cursor:pointer;background:#eceaff;color:var(--brand)}
+  button:active{transform:scale(.98)}
+  .primary{background:var(--brand);color:#fff;width:100%}
+  .teal{background:var(--brand2);color:#fff}
+  .ghost{background:#f0f1f8;color:var(--ink)}
+  .danger{background:#ffecec;color:var(--danger)}
+  .smallbtn{min-height:44px;padding:8px 12px;font-size:14px;border-radius:12px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{min-height:48px;min-width:52px;border-radius:999px;background:#f0f1f8;color:var(--ink);padding:10px 14px}
+  .chip.on{background:var(--brand);color:#fff}
+  .datebar{display:flex;align-items:center;gap:8px}
+  .datebar input{flex:1;text-align:center;font-weight:800}
+  .datebar button{min-width:52px}
+  .ringwrap{display:flex;gap:16px;align-items:center}
+  .ring{position:relative;width:132px;height:132px;flex:0 0 132px}
+  .ring svg{transform:rotate(-90deg)}
+  .ring .pct{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .ring .pct b{font-size:32px;line-height:1}
+  .ring .pct span{font-size:13px;color:var(--muted);margin-top:4px}
+  .counts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;flex:1}
+  .count{background:#f6f7ff;border-radius:16px;padding:12px 6px;text-align:center}
+  .count b{display:block;font-size:26px}
+  .count span{font-size:13px;color:var(--muted);font-weight:700}
+  .cheer{font-size:18px;font-weight:800;margin:14px 0 0}
+  .bar{height:18px;background:#eceef8;border-radius:999px;overflow:hidden;margin-top:10px}
+  .bar i{display:block;height:100%;width:0;border-radius:999px;
+    background:linear-gradient(90deg,var(--sun),var(--pink),var(--brand));transition:width .35s ease}
+  .item{display:flex;gap:12px;align-items:flex-start;border:2px solid var(--line);border-radius:16px;
+    padding:12px;margin:10px 0;background:#fff}
+  .item.done{background:#f2fff7;border-color:#bfe9d2}
+  .check{width:52px;height:52px;flex:0 0 52px;border-radius:16px;font-size:26px;background:#f0f1f8;color:#aab}
+  .item.done .check{background:var(--good);color:#fff}
+  .item .title{font-weight:800;font-size:17px;word-break:break-word}
+  .item.done .title{text-decoration:line-through;color:var(--muted)}
+  .tag{display:inline-block;background:#eceaff;color:var(--brand);font-weight:800;font-size:13px;
+    border-radius:999px;padding:3px 9px;margin-right:6px}
+  .actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .empty{text-align:center;color:var(--muted);padding:22px 10px;font-size:16px}
+  .daygroup h3{display:flex;align-items:center;gap:8px}
+  .daybadge{background:var(--brand);color:#fff;border-radius:999px;padding:4px 12px;font-size:14px}
+  .daybadge.today{background:var(--pink)}
+  .streakgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .streakbox{background:linear-gradient(135deg,#fff7e0,#ffeef5);border:2px solid #ffe1a8;
+    border-radius:18px;padding:16px;text-align:center}
+  .streakbox b{display:block;font-size:40px;line-height:1.1}
+  .history{display:grid;grid-template-columns:repeat(7,1fr);gap:7px}
+  .hcell{background:#f0f1f8;border-radius:14px;padding:8px 2px;text-align:center;min-height:74px}
+  .hcell .d{font-size:12px;color:var(--muted);font-weight:700}
+  .hcell .s{font-size:22px;line-height:1.3}
+  .hcell .p{font-size:12px;font-weight:800}
+  .hcell.hit{background:#e7fff1;border:2px solid #9fe3bd}
+  .hcell.todaycell{outline:3px solid var(--brand)}
+  .badges{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .badge{text-align:center;background:#f0f1f8;border-radius:16px;padding:14px 4px;opacity:.45}
+  .badge.earned{background:#fff3cf;border:2px solid var(--sun);opacity:1}
+  .badge .medal{font-size:34px;display:block}
+  .badge b{font-size:14px}
+  .warn{background:#fff8e6;border:2px solid #ffd97a;border-radius:16px;padding:14px;line-height:1.55}
+  nav{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);
+    border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);
+    padding:8px 8px calc(8px + env(safe-area-inset-bottom));z-index:10}
+  nav button{background:transparent;color:var(--muted);min-height:60px;font-size:14px;border-radius:16px}
+  nav button .ico{display:block;font-size:24px;line-height:1.2}
+  nav button.on{background:#eceaff;color:var(--brand)}
+  section.tab{display:none} section.tab.on{display:block}
+  .toast{position:fixed;left:50%;bottom:calc(104px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);
+    background:#23233a;color:#fff;padding:13px 18px;border-radius:999px;font-weight:800;opacity:0;pointer-events:none;
+    transition:.25s;z-index:20;max-width:92vw;text-align:center}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  @media (max-width:420px){.ringwrap{flex-direction:column}.counts{width:100%}.badges{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>⭐ 학원·학습 계획</h1>
+  <p id="hello">오늘도 하나씩 해보자!</p>
+</header>
+
+<main>
+  <!-- 오늘 -->
+  <section class="tab on" id="tab-today">
+    <div class="card">
+      <div class="datebar">
+        <button type="button" id="prevDay" aria-label="어제">◀</button>
+        <input type="date" id="datePick" aria-label="날짜 고르기">
+        <button type="button" id="nextDay" aria-label="내일">▶</button>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button type="button" class="ghost grow" id="goToday">오늘로 가기</button>
+        <button type="button" class="teal grow" id="copyToday">📋 오늘 계획 복사</button>
+      </div>
+      <p class="muted" id="dateLabel" style="margin:12px 0 0;font-weight:700"></p>
+    </div>
+
+    <div class="card">
+      <h2>🎯 오늘 달성률</h2>
+      <div class="ringwrap">
+        <div class="ring" aria-label="달성률 원형 그래프">
+          <svg width="132" height="132" viewBox="0 0 132 132">
+            <circle cx="66" cy="66" r="56" fill="none" stroke="#eceef8" stroke-width="15"/>
+            <circle id="ringFg" cx="66" cy="66" r="56" fill="none" stroke="#6c5ce7" stroke-width="15"
+              stroke-linecap="round" stroke-dasharray="351.86" stroke-dashoffset="351.86"/>
+          </svg>
+          <div class="pct"><b id="pctText">0%</b><span>달성률</span></div>
+        </div>
+        <div class="counts">
+          <div class="count"><b id="cntPlanned">0</b><span>계획 건수</span></div>
+          <div class="count"><b id="cntDone">0</b><span>완료 건수</span></div>
+          <div class="count"><b id="cntLeft">0</b><span>남은 건수</span></div>
+        </div>
+      </div>
+      <div class="bar"><i id="barFill"></i></div>
+      <p class="cheer" id="cheerText">계획을 세워 볼까?</p>
+      <p class="muted small" id="streakMini"></p>
+    </div>
+
+    <div class="card">
+      <h2>🏫 이 날 학원</h2>
+      <div id="todayAcademies"></div>
+    </div>
+
+    <div class="card">
+      <h2>✏️ 하루 학습 계획</h2>
+      <div id="taskList"></div>
+      <h3 id="taskFormTitle">새 계획 추가</h3>
+      <label for="taskSubject">과목</label>
+      <select id="taskSubject"></select>
+      <label for="taskTitle">무엇을 할까?</label>
+      <input id="taskTitle" type="text" placeholder="예: 수학 문제집 2쪽 풀기" autocomplete="off">
+      <label for="taskMinutes">계획 시간 (분)</label>
+      <input id="taskMinutes" type="number" inputmode="numeric" min="0" step="5" value="20">
+      <div style="height:12px"></div>
+      <button type="button" class="primary" id="taskSave">＋ 계획 추가하기</button>
+      <button type="button" class="ghost" id="taskCancel" style="width:100%;margin-top:8px;display:none">수정 취소</button>
+    </div>
+  </section>
+
+  <!-- 학원표 -->
+  <section class="tab" id="tab-week">
+    <div class="card">
+      <h2>📅 주간 학원표</h2>
+      <div id="weekList"></div>
+    </div>
+    <div class="card">
+      <h2 id="academyFormTitle">학원 일정 추가</h2>
+      <label>요일 (여러 개 고를 수 있어요)</label>
+      <div class="chips" id="dayChips"></div>
+      <div class="grid2">
+        <div><label for="acStart">시작 시간</label><input id="acStart" type="time" value="15:00"></div>
+        <div><label for="acEnd">끝 시간</label><input id="acEnd" type="time" value="16:00"></div>
+      </div>
+      <label for="acSubject">과목</label>
+      <select id="acSubject"></select>
+      <label for="acName">학원 이름</label>
+      <input id="acName" type="text" placeholder="예: ○○수학학원" autocomplete="off">
+      <label for="acPlace">장소</label>
+      <input id="acPlace" type="text" placeholder="예: 상가 2층" autocomplete="off">
+      <label for="acSupplies">준비물</label>
+      <input id="acSupplies" type="text" placeholder="예: 문제집, 필통" autocomplete="off">
+      <div style="height:12px"></div>
+      <button type="button" class="primary" id="academySave">＋ 학원 일정 추가하기</button>
+      <button type="button" class="ghost" id="academyCancel" style="width:100%;margin-top:8px;display:none">수정 취소</button>
+    </div>
+  </section>
+
+  <!-- 기록 -->
+  <section class="tab" id="tab-record">
+    <div class="card">
+      <h2>🔥 연속달성 기록</h2>
+      <div class="streakgrid">
+        <div class="streakbox"><span>지금 연속</span><b><span id="curStreak">0</span>일</b><span>🔥</span></div>
+        <div class="streakbox"><span>가장 길게</span><b><span id="bestStreak">0</span>일</b><span>🏆</span></div>
+      </div>
+      <label for="thresholdSel">달성 기준 (계획 중 이만큼 완료하면 달성!)</label>
+      <select id="thresholdSel">
+        <option value="80">80% 이상 완료</option>
+        <option value="100">100% 모두 완료</option>
+      </select>
+      <p class="muted small">계획이 있는 날만 셀 수 있어요. 오늘 아직 달성 전이면 어제까지의 연속이 그대로 보여요.</p>
+    </div>
+    <div class="card">
+      <h2>🏅 배지</h2>
+      <div class="badges" id="badgeRow"></div>
+    </div>
+    <div class="card">
+      <h2>🗓️ 최근 14일</h2>
+      <div class="history" id="historyGrid"></div>
+      <p class="muted small">⭐ 달성한 날 · 🌱 계획은 있었지만 아직 · · 계획 없던 날</p>
+    </div>
+  </section>
+
+  <!-- 설정 -->
+  <section class="tab" id="tab-settings">
+    <div class="card">
+      <h2>🙂 내 정보</h2>
+      <label for="profileName">이름</label>
+      <input id="profileName" type="text" placeholder="예: 지민" autocomplete="off">
+      <label for="profileGrade">학년</label>
+      <select id="profileGrade">
+        <option value="">고르기</option>
+        <option>1학년</option><option>2학년</option><option>3학년</option>
+        <option>4학년</option><option>5학년</option><option>6학년</option>
+      </select>
+      <p class="muted small">입력하면 이 폰에만 자동 저장돼요.</p>
+    </div>
+    <div class="card">
+      <h2>💾 백업하기</h2>
+      <p>기록은 이 폰의 이 앱 안에만 저장돼요. 가끔 백업 파일을 만들어 두면 안전해요.</p>
+      <button type="button" class="primary" id="exportBtn">⬇️ 백업 파일 내려받기</button>
+      <div style="height:10px"></div>
+      <button type="button" class="teal" id="importBtn" style="width:100%">⬆️ 백업 파일 불러오기</button>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+      <p class="muted small">불러오면 지금 기록이 백업 파일 내용으로 바뀌어요.</p>
+      <div class="warn">⚠️ Safari의 웹사이트 데이터를 지우거나 앱 아이콘을 삭제하면 기록이 사라질 수 있어요. 그래서 가끔 백업해 두세요. 홈 화면 앱과 Safari에서 연 화면은 저장 공간이 서로 다를 수 있으니, <b>먼저 홈 화면에 추가한 뒤 그 아이콘으로 열어</b> 기록을 시작하세요.</div>
+    </div>
+  </section>
+</main>
+
+<nav aria-label="메뉴">
+  <button type="button" data-tab="today" class="on"><span class="ico">🌞</span>오늘</button>
+  <button type="button" data-tab="week"><span class="ico">📅</span>학원표</button>
+  <button type="button" data-tab="record"><span class="ico">🔥</span>기록</button>
+  <button type="button" data-tab="settings"><span class="ico">⚙️</span>설정</button>
+</nav>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+"use strict";
+/* LOGIC START */
+function pad2(n){return String(n).padStart(2,"0");}
+function dateKeyOf(d){return d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate());}
+function parseKey(key){var p=key.split("-");return new Date(+p[0],+p[1]-1,+p[2]);}
+function addDaysKey(key,n){var d=parseKey(key);d.setDate(d.getDate()+n);return dateKeyOf(d);}
+function calcAchievement(tasks){
+  var planned=tasks.length;
+  var completed=tasks.filter(function(t){return !!t.done;}).length;
+  return {planned:planned,completed:completed,remaining:planned-completed,
+    percent:planned?Math.round(completed/planned*100):0,
+    ratio:planned?completed/planned:0};
+}
+function isAchieved(tasks,threshold){
+  if(!tasks||!tasks.length)return false;
+  return calcAchievement(tasks).ratio*100>=threshold;
+}
+function computeStreaks(tasksByDate,threshold,todayKey){
+  function hit(key){return isAchieved(tasksByDate[key]||[],threshold);}
+  var cursor=hit(todayKey)?todayKey:addDaysKey(todayKey,-1);
+  var current=0;
+  while(hit(cursor)){current++;cursor=addDaysKey(cursor,-1);}
+  var keys=Object.keys(tasksByDate).filter(function(k){return k<=todayKey;}).sort();
+  var best=0;
+  if(keys.length){
+    var run=0,key=keys[0],guard=0;
+    while(key<=todayKey&&guard<4000){
+      run=hit(key)?run+1:0;
+      if(run>best)best=run;
+      key=addDaysKey(key,1);guard++;
+    }
+  }
+  return {current:current,best:Math.max(best,current)};
+}
+/* LOGIC END */
+
+var SUBJECTS=["수학","영어","국어","과학","독서","숙제","피아노","태권도","영재원","기타"];
+var DAYS=["월","화","수","목","금","토","일"]; /* 0=월 ... 6=일 */
+var STORE_KEY="studyPlanPWA.v1";
+var state=load();
+var viewDate=dateKeyOf(new Date());
+var editingTaskId=null, editingAcademyId=null;
+var pickedDays=[];
+
+function blank(){return {profile:{name:"",grade:""},academies:[],tasksByDate:{},settings:{threshold:80}};}
+function load(){
+  try{
+    var raw=localStorage.getItem(STORE_KEY);
+    if(!raw)return blank();
+    var s=JSON.parse(raw),b=blank();
+    s.profile=Object.assign(b.profile,s.profile||{});
+    s.settings=Object.assign(b.settings,s.settings||{});
+    s.academies=Array.isArray(s.academies)?s.academies:[];
+    s.tasksByDate=(s.tasksByDate&&typeof s.tasksByDate==="object")?s.tasksByDate:{};
+    return s;
+  }catch(e){return blank();}
+}
+function save(){
+  try{localStorage.setItem(STORE_KEY,JSON.stringify(state));}
+  catch(e){toast("저장 공간이 부족해요. 백업 후 오래된 기록을 정리해 주세요.");}
+}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function $(id){return document.getElementById(id);}
+var toastTimer=null;
+function toast(msg){var t=$("toast");t.textContent=msg;t.classList.add("show");
+  clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove("show");},2400);}
+function weekdayIdx(key){return (parseKey(key).getDay()+6)%7;}
+function tasksOf(key){return state.tasksByDate[key]||[];}
+function academiesOn(key){
+  var idx=weekdayIdx(key);
+  return state.academies.filter(function(a){return a.days.indexOf(idx)>=0;})
+    .sort(function(a,b){return (a.start||"").localeCompare(b.start||"");});
+}
+
+function fillSubjects(sel){
+  sel.innerHTML=SUBJECTS.map(function(s){return '<option value="'+esc(s)+'">'+esc(s)+"</option>";}).join("");
+}
+function renderDayChips(){
+  $("dayChips").innerHTML=DAYS.map(function(d,i){
+    return '<button type="button" class="chip'+(pickedDays.indexOf(i)>=0?" on":"")+'" data-day="'+i+'">'+d+"</button>";
+  }).join("");
+  Array.prototype.forEach.call($("dayChips").children,function(btn){
+    btn.onclick=function(){
+      var i=+btn.dataset.day,pos=pickedDays.indexOf(i);
+      if(pos>=0)pickedDays.splice(pos,1);else pickedDays.push(i);
+      renderDayChips();
+    };
+  });
+}
+
+function cheerFor(a){
+  if(!a.planned)return "계획을 세워 볼까? 🌱";
+  if(a.percent>=100)return "전부 다 했어요! 최고예요! 🏆⭐⭐⭐";
+  if(a.percent>=80)return "거의 다 왔어요! 멋져요! ⭐⭐";
+  if(a.percent>=50)return "절반 넘게 했어요! 계속 가보자! ⭐";
+  if(a.percent>0)return "시작이 반이에요! 하나씩 해보자! 💪";
+  return "첫 번째부터 천천히 시작해 보자! 🌱";
+}
+
+function renderToday(){
+  var d=parseKey(viewDate);
+  $("datePick").value=viewDate;
+  $("dateLabel").textContent=d.getFullYear()+"년 "+(d.getMonth()+1)+"월 "+d.getDate()+"일 ("+DAYS[weekdayIdx(viewDate)]+"요일)"
+    +(viewDate===dateKeyOf(new Date())?" · 오늘":"");
+  var tasks=tasksOf(viewDate),a=calcAchievement(tasks);
+  $("cntPlanned").textContent=a.planned;
+  $("cntDone").textContent=a.completed;
+  $("cntLeft").textContent=a.remaining;
+  $("pctText").textContent=a.percent+"%";
+  $("barFill").style.width=a.percent+"%";
+  $("ringFg").style.strokeDashoffset=String(351.86*(1-a.percent/100));
+  $("cheerText").textContent=cheerFor(a);
+  var st=computeStreaks(state.tasksByDate,state.settings.threshold,dateKeyOf(new Date()));
+  $("streakMini").textContent=st.current>0?("🔥 "+st.current+"일 연속 달성 중!"):"오늘 달성하면 연속 기록이 시작돼요.";
+
+  var acs=academiesOn(viewDate);
+  $("todayAcademies").innerHTML=acs.length?acs.map(function(ac){
+    return '<div class="item"><div class="grow"><span class="tag">'+esc(ac.subject)+'</span>'
+      +'<span class="title">'+esc(ac.name||ac.subject)+"</span>"
+      +'<div class="muted">🕐 '+esc(ac.start)+" ~ "+esc(ac.end)
+      +(ac.place?" · 📍 "+esc(ac.place):"")+(ac.supplies?"<br>🎒 준비물: "+esc(ac.supplies):"")
+      +"</div></div></div>";
+  }).join(""):'<div class="empty">이 날은 학원이 없어요. 🎈</div>';
+
+  $("taskList").innerHTML=tasks.length?tasks.map(function(t){
+    return '<div class="item'+(t.done?" done":"")+'">'
+      +'<button type="button" class="check" data-check="'+t.id+'" aria-label="완료 체크">'+(t.done?"✓":"○")+"</button>"
+      +'<div class="grow"><span class="tag">'+esc(t.subject)+'</span><span class="title">'+esc(t.title)+"</span>"
+      +'<div class="muted">⏰ 계획 '+esc(t.minutes||0)+"분</div>"
+      +'<div class="actions"><button type="button" class="smallbtn ghost" data-edit-task="'+t.id+'">✏️ 수정</button>'
+      +'<button type="button" class="smallbtn danger" data-del-task="'+t.id+'">🗑️ 삭제</button></div>'
+      +"</div></div>";
+  }).join(""):'<div class="empty">아직 계획이 없어요.<br>아래에서 첫 계획을 추가해 보세요! 🌱</div>';
+
+  bindTaskButtons();
+}
+function bindTaskButtons(){
+  document.querySelectorAll("[data-check]").forEach(function(btn){
+    btn.onclick=function(){
+      var t=tasksOf(viewDate).find(function(x){return x.id===btn.dataset.check;});
+      if(!t)return; t.done=!t.done; save(); renderAll();
+      if(t.done)toast("완료! 잘했어요 ⭐");
+    };
+  });
+  document.querySelectorAll("[data-del-task]").forEach(function(btn){
+    btn.onclick=function(){
+      if(!confirm("이 계획을 삭제할까요?"))return;
+      state.tasksByDate[viewDate]=tasksOf(viewDate).filter(function(x){return x.id!==btn.dataset.delTask;});
+      save(); renderAll();
+    };
+  });
+  document.querySelectorAll("[data-edit-task]").forEach(function(btn){
+    btn.onclick=function(){
+      var t=tasksOf(viewDate).find(function(x){return x.id===btn.dataset.editTask;});
+      if(!t)return;
+      editingTaskId=t.id;
+      $("taskSubject").value=t.subject; $("taskTitle").value=t.title; $("taskMinutes").value=t.minutes||0;
+      $("taskFormTitle").textContent="계획 수정하기";
+      $("taskSave").textContent="✓ 수정 저장하기";
+      $("taskCancel").style.display="block";
+      $("taskTitle").focus();
+    };
+  });
+}
+function resetTaskForm(){
+  editingTaskId=null;$("taskTitle").value="";$("taskMinutes").value=20;
+  $("taskFormTitle").textContent="새 계획 추가";
+  $("taskSave").textContent="＋ 계획 추가하기";
+  $("taskCancel").style.display="none";
+}
+
+function renderWeek(){
+  var todayIdx=weekdayIdx(dateKeyOf(new Date()));
+  $("weekList").innerHTML=DAYS.map(function(day,i){
+    var list=state.academies.filter(function(a){return a.days.indexOf(i)>=0;})
+      .sort(function(a,b){return (a.start||"").localeCompare(b.start||"");});
+    var html='<div class="daygroup"><h3><span class="daybadge'+(i===todayIdx?" today":"")+'">'
+      +day+"요일"+(i===todayIdx?" · 오늘":"")+'</span><span class="muted small">'+list.length+"건</span></h3>";
+    html+=list.length?list.map(function(ac){
+      return '<div class="item"><div class="grow"><span class="tag">'+esc(ac.subject)+'</span>'
+        +'<span class="title">'+esc(ac.name||ac.subject)+"</span>"
+        +'<div class="muted">🕐 '+esc(ac.start)+" ~ "+esc(ac.end)
+        +(ac.place?" · 📍 "+esc(ac.place):"")+(ac.supplies?"<br>🎒 "+esc(ac.supplies):"")+"</div>"
+        +'<div class="actions"><button type="button" class="smallbtn ghost" data-edit-ac="'+ac.id+'">✏️ 수정</button>'
+        +'<button type="button" class="smallbtn danger" data-del-ac="'+ac.id+'">🗑️ 삭제</button></div>'
+        +"</div></div>";
+    }).join(""):'<p class="muted" style="margin:4px 0 10px">학원 없음</p>';
+    return html+"</div>";
+  }).join("");
+  document.querySelectorAll("[data-del-ac]").forEach(function(btn){
+    btn.onclick=function(){
+      if(!confirm("이 학원 일정을 삭제할까요?"))return;
+      state.academies=state.academies.filter(function(x){return x.id!==btn.dataset.delAc;});
+      save(); renderAll();
+    };
+  });
+  document.querySelectorAll("[data-edit-ac]").forEach(function(btn){
+    btn.onclick=function(){
+      var ac=state.academies.find(function(x){return x.id===btn.dataset.editAc;});
+      if(!ac)return;
+      editingAcademyId=ac.id; pickedDays=ac.days.slice();
+      $("acStart").value=ac.start;$("acEnd").value=ac.end;$("acSubject").value=ac.subject;
+      $("acName").value=ac.name||"";$("acPlace").value=ac.place||"";$("acSupplies").value=ac.supplies||"";
+      $("academyFormTitle").textContent="학원 일정 수정하기";
+      $("academySave").textContent="✓ 수정 저장하기";
+      $("academyCancel").style.display="block";
+      renderDayChips();
+      window.scrollTo({top:document.body.scrollHeight,behavior:"smooth"});
+    };
+  });
+}
+function resetAcademyForm(){
+  editingAcademyId=null;pickedDays=[];
+  $("acName").value="";$("acPlace").value="";$("acSupplies").value="";
+  $("academyFormTitle").textContent="학원 일정 추가";
+  $("academySave").textContent="＋ 학원 일정 추가하기";
+  $("academyCancel").style.display="none";
+  renderDayChips();
+}
+
+function renderRecord(){
+  var today=dateKeyOf(new Date());
+  var st=computeStreaks(state.tasksByDate,state.settings.threshold,today);
+  $("curStreak").textContent=st.current;
+  $("bestStreak").textContent=st.best;
+  $("thresholdSel").value=String(state.settings.threshold);
+  $("badgeRow").innerHTML=[3,7,14,30].map(function(n){
+    var earned=st.best>=n;
+    return '<div class="badge'+(earned?" earned":"")+'"><span class="medal">'+(earned?"🏅":"🔒")
+      +"</span><b>"+n+"일 연속</b><br><span class='small muted'>"+(earned?"획득!":"아직")+"</span></div>";
+  }).join("");
+  var cells="";
+  for(var i=13;i>=0;i--){
+    var key=addDaysKey(today,-i),tasks=tasksOf(key),a=calcAchievement(tasks);
+    var hit=isAchieved(tasks,state.settings.threshold);
+    cells+='<div class="hcell'+(hit?" hit":"")+(i===0?" todaycell":"")+'">'
+      +'<div class="d">'+DAYS[weekdayIdx(key)]+" "+parseKey(key).getDate()+"일</div>"
+      +'<div class="s">'+(hit?"⭐":(a.planned?"🌱":"·"))+"</div>"
+      +'<div class="p">'+(a.planned?a.percent+"%":"-")+"</div></div>";
+  }
+  $("historyGrid").innerHTML=cells;
+}
+
+function renderProfile(){
+  $("profileName").value=state.profile.name||"";
+  $("profileGrade").value=state.profile.grade||"";
+  var who=[state.profile.name,state.profile.grade].filter(Boolean).join(" ");
+  $("hello").textContent=who?(who+"님, 오늘도 하나씩 해보자!"):"오늘도 하나씩 해보자!";
+}
+function renderAll(){renderProfile();renderToday();renderWeek();renderRecord();}
+
+/* 탭 */
+document.querySelectorAll("nav button").forEach(function(btn){
+  btn.onclick=function(){
+    document.querySelectorAll("nav button").forEach(function(b){b.classList.toggle("on",b===btn);});
+    document.querySelectorAll("section.tab").forEach(function(s){
+      s.classList.toggle("on",s.id==="tab-"+btn.dataset.tab);});
+    window.scrollTo({top:0});
+  };
+});
+
+/* 날짜 이동 */
+$("prevDay").onclick=function(){viewDate=addDaysKey(viewDate,-1);resetTaskForm();renderToday();};
+$("nextDay").onclick=function(){viewDate=addDaysKey(viewDate,1);resetTaskForm();renderToday();};
+$("goToday").onclick=function(){viewDate=dateKeyOf(new Date());resetTaskForm();renderToday();};
+$("datePick").onchange=function(){if(this.value){viewDate=this.value;resetTaskForm();renderToday();}};
+
+/* 계획 추가/수정 */
+$("taskSave").onclick=function(){
+  var title=$("taskTitle").value.trim();
+  if(!title){toast("무엇을 할지 적어 주세요 ✏️");$("taskTitle").focus();return;}
+  var data={subject:$("taskSubject").value,title:title,
+    minutes:Math.max(0,parseInt($("taskMinutes").value,10)||0)};
+  if(editingTaskId){
+    var t=tasksOf(viewDate).find(function(x){return x.id===editingTaskId;});
+    if(t)Object.assign(t,data);
+    toast("수정했어요 ✓");
+  }else{
+    if(!state.tasksByDate[viewDate])state.tasksByDate[viewDate]=[];
+    state.tasksByDate[viewDate].push(Object.assign({id:uid(),done:false},data));
+    toast("계획을 추가했어요 🌱");
+  }
+  save();resetTaskForm();renderAll();
+};
+$("taskCancel").onclick=resetTaskForm;
+
+/* 학원 추가/수정 */
+$("academySave").onclick=function(){
+  if(!pickedDays.length){toast("요일을 하나 이상 골라 주세요 📅");return;}
+  var data={days:pickedDays.slice().sort(),start:$("acStart").value,end:$("acEnd").value,
+    subject:$("acSubject").value,name:$("acName").value.trim(),
+    place:$("acPlace").value.trim(),supplies:$("acSupplies").value.trim()};
+  if(data.start&&data.end&&data.end<=data.start){toast("끝 시간이 시작 시간보다 늦어야 해요 🕐");return;}
+  if(editingAcademyId){
+    var ac=state.academies.find(function(x){return x.id===editingAcademyId;});
+    if(ac)Object.assign(ac,data);
+    toast("수정했어요 ✓");
+  }else{
+    state.academies.push(Object.assign({id:uid()},data));
+    toast("학원 일정을 추가했어요 📅");
+  }
+  save();resetAcademyForm();renderAll();
+};
+$("academyCancel").onclick=resetAcademyForm;
+
+/* 설정/프로필 */
+$("profileName").oninput=function(){state.profile.name=this.value.trim();save();renderProfile();};
+$("profileGrade").onchange=function(){state.profile.grade=this.value;save();renderProfile();};
+$("thresholdSel").onchange=function(){
+  state.settings.threshold=+this.value;save();renderAll();
+  toast("달성 기준을 "+this.value+"%로 바꿨어요 🎯");
+};
+
+/* 오늘 계획 복사 */
+$("copyToday").onclick=function(){
+  var d=parseKey(viewDate),tasks=tasksOf(viewDate),a=calcAchievement(tasks);
+  var lines=["📅 "+d.getFullYear()+"년 "+(d.getMonth()+1)+"월 "+d.getDate()+"일 ("+DAYS[weekdayIdx(viewDate)]+"요일) 학습 계획"];
+  var acs=academiesOn(viewDate);
+  if(acs.length){
+    lines.push("🏫 학원");
+    acs.forEach(function(ac){lines.push("- "+ac.start+"~"+ac.end+" "+ac.subject+(ac.name?" ("+ac.name+")":""));});
+  }
+  lines.push("✏️ 계획 ("+a.completed+"/"+a.planned+"건 완료, "+a.percent+"%)");
+  if(tasks.length)tasks.forEach(function(t){
+    lines.push((t.done?"✅ ":"⬜ ")+"["+t.subject+"] "+t.title+(t.minutes?" ("+t.minutes+"분)":""));});
+  else lines.push("- 아직 계획이 없어요");
+  var text=lines.join("\n");
+  function done(){toast("오늘 계획을 복사했어요 📋");}
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done).catch(function(){fallbackCopy(text);done();});
+  }else{fallbackCopy(text);done();}
+};
+function fallbackCopy(text){
+  var ta=document.createElement("textarea");ta.value=text;ta.style.position="fixed";ta.style.opacity="0";
+  document.body.appendChild(ta);ta.select();
+  try{document.execCommand("copy");}catch(e){}
+  document.body.removeChild(ta);
+}
+
+/* 백업 */
+$("exportBtn").onclick=function(){
+  var blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"});
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="학습계획-백업-"+dateKeyOf(new Date())+".json";
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
+  toast("백업 파일을 내려받았어요 💾");
+};
+$("importBtn").onclick=function(){$("importFile").click();};
+$("importFile").onchange=function(){
+  var file=this.files&&this.files[0];this.value="";
+  if(!file)return;
+  file.text().then(function(text){
+    var data=JSON.parse(text);
+    if(!data||typeof data!=="object"||!Array.isArray(data.academies)
+      ||!data.tasksByDate||typeof data.tasksByDate!=="object")throw new Error("bad");
+    if(!confirm("지금 기록을 백업 파일 내용으로 바꿀까요?"))return;
+    var b=blank();
+    state={profile:Object.assign(b.profile,data.profile||{}),
+      settings:Object.assign(b.settings,data.settings||{}),
+      academies:data.academies,tasksByDate:data.tasksByDate};
+    save();resetTaskForm();resetAcademyForm();renderAll();
+    toast("백업을 불러왔어요 💾");
+  }).catch(function(){toast("백업 파일을 읽지 못했어요. 파일을 확인해 주세요.");});
+};
+
+/* 시작 */
+fillSubjects($("taskSubject"));
+fillSubjects($("acSubject"));
+renderDayChips();
+renderAll();
+
+if("serviceWorker" in navigator){
+  window.addEventListener("load",function(){
+    navigator.serviceWorker.register("./sw.js").catch(function(){});
+  });
+}
+</script>
+</body>
+</html>
