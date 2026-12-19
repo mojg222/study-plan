@@ -1,6 +1,6 @@
 "use strict";
 /* GitHub Pages 하위 경로에서도 동작하도록 모두 상대 경로를 사용합니다. */
-var CACHE = "study-plan-v4";
+var CACHE = "study-plan-v5";
 var ASSETS = [
   "./",
   "./index.html",
