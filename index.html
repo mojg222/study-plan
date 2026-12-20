@@ -81,6 +81,20 @@
   .daygroup h3{display:flex;align-items:center;gap:8px}
   .daybadge{background:var(--brand);color:#fff;border-radius:999px;padding:4px 12px;font-size:14px}
   .daybadge.today{background:var(--pink)}
+  .weekwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:2px solid var(--line);border-radius:16px}
+  .weekgrid{display:grid;min-width:660px;background:#fff}
+  .wg-head{padding:10px 4px;text-align:center;font-weight:800;border-bottom:2px solid var(--line);
+    border-left:1px solid var(--line);background:#f7f7fd}
+  .wg-head.sat{color:#1971c2}.wg-head.sun{color:#e03131}
+  .wg-head.today{background:var(--pink);color:#fff}
+  .wg-time{font-size:12px;color:var(--muted);text-align:right;padding:2px 6px 0 0;
+    border-bottom:1px dashed var(--line)}
+  .wg-cell{border-left:1px solid var(--line);border-bottom:1px dashed var(--line);min-height:34px}
+  .wg-cell.todaycol{background:#fff0f6}
+  .wg-block{margin:2px;border-radius:10px;padding:5px 6px;color:#fff;text-align:left;
+    font-size:13px;line-height:1.3;min-height:0;width:calc(100% - 4px);overflow:hidden}
+  .wg-block b{display:block;font-size:14px}
+  .wg-block .t{font-size:12px;opacity:.92}
   .streakgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .streakbox{background:linear-gradient(135deg,#fff7e0,#ffeef5);border:2px solid #ffe1a8;
     border-radius:18px;padding:16px;text-align:center}
@@ -239,6 +253,7 @@
     <div class="card">
       <h2>📅 주간 학원표</h2>
       <div id="weekList"></div>
+      <p class="muted small">표는 옆으로 밀어서 볼 수 있어요. 학원 칸을 누르면 수정할 수 있어요.</p>
     </div>
     <div class="card">
       <h2>🔔 학원 20분 전 알림</h2>
@@ -275,6 +290,7 @@
       <div style="height:12px"></div>
       <button type="button" class="primary" id="academySave">＋ 학원 일정 추가하기</button>
       <button type="button" class="ghost" id="academyCancel" style="width:100%;margin-top:8px;display:none">수정 취소</button>
+      <button type="button" class="danger" id="academyDelete" style="width:100%;margin-top:8px;display:none;background:#ffe3e3;color:#c92a2a">🗑️ 이 학원 일정 삭제</button>
     </div>
   </section>
 
@@ -576,29 +592,48 @@ function renderOffDays(){
 function renderWeek(){
   renderOffDays();
   var todayIdx=weekdayIdx(dateKeyOf(new Date()));
-  $("weekList").innerHTML=DAYS.map(function(day,i){
-    var list=state.academies.filter(function(a){return a.days.indexOf(i)>=0;})
-      .sort(function(a,b){return (a.start||"").localeCompare(b.start||"");});
-    var html='<div class="daygroup"><h3><span class="daybadge'+(i===todayIdx?" today":"")+'">'
-      +day+"요일"+(i===todayIdx?" · 오늘":"")+'</span><span class="muted small">'+list.length+"건</span></h3>";
-    html+=list.length?list.map(function(ac){
-      return '<div class="item" style="border-left:10px solid '+state.color+'"><div class="grow"><span class="tag" style="background:'+state.color+'22;color:'+state.color+'">'+esc(ac.subject)+'</span>'
-        +'<span class="title">'+esc(ac.name||ac.subject)+"</span>"
-        +'<div class="muted">🕐 '+esc(ac.start)+" ~ "+esc(ac.end)
-        +(ac.place?" · 📍 "+esc(ac.place):"")+(ac.supplies?"<br>🎒 "+esc(ac.supplies):"")+"</div>"
-        +'<div class="actions"><button type="button" class="smallbtn ghost" data-edit-ac="'+ac.id+'">✏️ 수정</button>'
-        +'<button type="button" class="smallbtn danger" data-del-ac="'+ac.id+'">🗑️ 삭제</button></div>'
-        +"</div></div>";
-    }).join(""):'<p class="muted" style="margin:4px 0 10px">학원 없음</p>';
-    return html+"</div>";
-  }).join("");
-  document.querySelectorAll("[data-del-ac]").forEach(function(btn){
-    btn.onclick=function(){
-      if(!confirm("이 학원 일정을 삭제할까요?"))return;
-      state.academies=state.academies.filter(function(x){return x.id!==btn.dataset.delAc;});
-      save(); renderAll();
-    };
+  if(!state.academies.length){
+    $("weekList").innerHTML='<div class="empty">아직 학원 일정이 없어요.<br>아래에서 첫 학원을 추가해 보세요! 🏫</div>';
+    return;
+  }
+  function mins(t){var p=String(t||"15:00").split(":");return (+p[0])*60+(+p[1]||0);}
+  var starts=state.academies.map(function(a){return mins(a.start);});
+  var ends=state.academies.map(function(a){return Math.max(mins(a.end),mins(a.start)+30);});
+  var fromH=Math.floor(Math.min.apply(null,starts)/60);
+  var toH=Math.ceil(Math.max.apply(null,ends)/60);
+  if(toH<=fromH)toH=fromH+1;
+  var rows=(toH-fromH)*2; /* 30분 칸 */
+  var html='<div class="weekwrap"><div class="weekgrid" style="grid-template-columns:44px repeat(7,minmax(86px,1fr));grid-template-rows:44px repeat('+rows+',34px)">';
+  html+='<div class="wg-head"></div>';
+  DAYS.forEach(function(day,i){
+    html+='<div class="wg-head'+(i===5?" sat":i===6?" sun":"")+(i===todayIdx?" today":"")+'">'
+      +day+(i===todayIdx?" · 오늘":"")+"</div>";
   });
+  for(var r=0;r<rows;r++){
+    if(r%2===0){
+      html+='<div class="wg-time" style="grid-column:1;grid-row:'+(r+2)+" / span 2\">"
+        +(fromH+r/2)+"시</div>";
+    }
+    for(var c=0;c<7;c++){
+      html+='<div class="wg-cell'+(c===todayIdx?" todaycol":"")+'" style="grid-column:'+(c+2)
+        +";grid-row:"+(r+2)+'"></div>';
+    }
+  }
+  state.academies.forEach(function(ac){
+    var sRow=Math.max(0,Math.round((mins(ac.start)-fromH*60)/30));
+    var eRow=Math.min(rows,Math.max(sRow+1,Math.round((Math.max(mins(ac.end),mins(ac.start)+30)-fromH*60)/30)));
+    ac.days.forEach(function(dayIdx){
+      html+='<button type="button" class="wg-block" data-edit-ac="'+ac.id+'"'
+        +' style="background:'+state.color+";grid-column:"+(dayIdx+2)
+        +";grid-row:"+(sRow+2)+" / "+(eRow+2)+'">'
+        +"<b>"+esc(ac.name||ac.subject)+"</b>"
+        +'<span class="t">'+esc(ac.subject)+" · "+esc(ac.start)+"~"+esc(ac.end)+"</span>"
+        +(ac.place?'<span class="t" style="display:block">📍 '+esc(ac.place)+"</span>":"")
+        +"</button>";
+    });
+  });
+  html+="</div></div>";
+  $("weekList").innerHTML=html;
   document.querySelectorAll("[data-edit-ac]").forEach(function(btn){
     btn.onclick=function(){
       var ac=state.academies.find(function(x){return x.id===btn.dataset.editAc;});
@@ -609,8 +644,9 @@ function renderWeek(){
       $("academyFormTitle").textContent="학원 일정 수정하기";
       $("academySave").textContent="✓ 수정 저장하기";
       $("academyCancel").style.display="block";
+      $("academyDelete").style.display="block";
       renderDayChips();
-      window.scrollTo({top:document.body.scrollHeight,behavior:"smooth"});
+      $("academyFormTitle").scrollIntoView({behavior:"smooth"});
     };
   });
 }
@@ -620,6 +656,7 @@ function resetAcademyForm(){
   $("academyFormTitle").textContent="학원 일정 추가";
   $("academySave").textContent="＋ 학원 일정 추가하기";
   $("academyCancel").style.display="none";
+  $("academyDelete").style.display="none";
   renderDayChips();
 }
 
@@ -824,6 +861,12 @@ $("academySave").onclick=function(){
   save();resetAcademyForm();renderAll();
 };
 $("academyCancel").onclick=resetAcademyForm;
+$("academyDelete").onclick=function(){
+  if(!editingAcademyId)return;
+  if(!confirm("이 학원 일정을 삭제할까요?"))return;
+  state.academies=state.academies.filter(function(x){return x.id!==editingAcademyId;});
+  save();resetAcademyForm();renderAll();toast("학원 일정을 지웠어요");
+};
 
 /* 설정/프로필 */
 $("profileName").oninput=function(){state.profile.name=this.value;save();renderProfile();renderChildren();};
