@@ -657,6 +657,8 @@ function resetAcademyForm(){
   $("academySave").textContent="＋ 학원 일정 추가하기";
   $("academyCancel").style.display="none";
   $("academyDelete").style.display="none";
+  $("academyDelete").textContent="🗑️ 이 학원 일정 삭제";
+  if(typeof academyDeleteArmed!=="undefined")academyDeleteArmed=false;
   renderDayChips();
 }
 
@@ -861,9 +863,15 @@ $("academySave").onclick=function(){
   save();resetAcademyForm();renderAll();
 };
 $("academyCancel").onclick=resetAcademyForm;
+var academyDeleteArmed=false;
 $("academyDelete").onclick=function(){
   if(!editingAcademyId)return;
-  if(!confirm("이 학원 일정을 삭제할까요?"))return;
+  if(!academyDeleteArmed){
+    academyDeleteArmed=true;
+    this.textContent="정말 삭제할까요? 한 번 더 누르면 삭제돼요";
+    return;
+  }
+  academyDeleteArmed=false;
   state.academies=state.academies.filter(function(x){return x.id!==editingAcademyId;});
   save();resetAcademyForm();renderAll();toast("학원 일정을 지웠어요");
 };
