@@ -186,7 +186,7 @@
 
   <!-- 오늘 -->
   <section class="tab on" id="tab-today">
-    <div class="card">
+    <div class="card" id="cardDate">
       <div class="datebar">
         <button type="button" id="prevDay" aria-label="어제">◀</button>
         <input type="date" id="datePick" aria-label="날짜 고르기">
@@ -199,7 +199,7 @@
       <p class="muted" id="dateLabel" style="margin:12px 0 0;font-weight:700"></p>
     </div>
 
-    <div class="card child-only">
+    <div class="card" id="cardWeather">
       <h2>🌤️ 지금 날씨</h2>
       <div id="weatherBox">
         <p class="muted" style="margin:0 0 12px">지금 있는 곳의 날씨를 보여줄게요.</p>
@@ -207,7 +207,7 @@
       </div>
     </div>
 
-    <div class="card child-only">
+    <div class="card child-only" id="cardEbs">
       <h2>📺 EBS 학습 동영상</h2>
       <div class="grid2">
         <a class="linkbtn teal" href="https://mid.ebs.co.kr/" target="_blank" rel="noopener">🎓 EBS 중학</a>
@@ -216,7 +216,7 @@
       <p class="muted small">버튼을 누르면 EBS 사이트가 열려요. 강의 재생에는 EBS 로그인이 필요할 수 있어요.</p>
     </div>
 
-    <div class="card">
+    <div class="card" id="cardAchievement">
       <h2>🎯 오늘 달성률</h2>
       <div class="ringwrap">
         <div class="ring" aria-label="달성률 원형 그래프">
@@ -238,12 +238,12 @@
       <p class="muted small" id="streakMini"></p>
     </div>
 
-    <div class="card">
-      <h2>🏫 이 날 학원</h2>
+    <div class="card" id="cardAcademies">
+      <h2 id="todayAcademyTitle">🏫 이 날 학원</h2>
       <div id="todayAcademies"></div>
     </div>
 
-    <div class="card">
+    <div class="card" id="cardPlan">
       <h2>✏️ 하루 학습 계획</h2>
       <div id="taskList"></div>
       <h3 id="taskFormTitle">새 계획 추가</h3>
@@ -528,6 +528,26 @@ function renderToday(){
   $("streakMini").textContent=st.current>0?("🔥 "+st.current+"일 연속 달성 중!"):"오늘 달성하면 연속 기록이 시작돼요.";
 
   var acs=academiesOn(viewDate);
+  $("todayAcademyTitle").textContent=root.mode==="parent"?"🏫 오늘 자녀 학원 일정":"🏫 이 날 학원";
+  if(root.mode==="parent"){
+    var all=[];
+    root.children.forEach(function(kid){
+      if(isOffDay(kid,viewDate))return;
+      kid.academies.filter(function(a){return a.days.indexOf(weekdayIdx(viewDate))>=0;})
+        .forEach(function(a){all.push({kid:kid,ac:a});});
+    });
+    all.sort(function(x,y){return (x.ac.start||"").localeCompare(y.ac.start||"");});
+    $("todayAcademies").innerHTML=all.length?all.map(function(x){
+      var ac=x.ac;
+      return '<div class="item" style="border-left:10px solid '+x.kid.color+'"><div class="grow">'
+        +'<span class="tag" style="background:'+x.kid.color+'22;color:'+x.kid.color+'">'
+        +esc(childLabel(x.kid,root.children.indexOf(x.kid)))+'</span>'
+        +'<span class="title">'+esc(ac.name||ac.subject)+"</span>"
+        +'<div class="muted">🕐 '+esc(ac.start)+" ~ "+esc(ac.end)+" · "+esc(ac.subject)
+        +(ac.place?" · 📍 "+esc(ac.place):"")+(ac.supplies?"<br>🎒 준비물: "+esc(ac.supplies):"")
+        +"</div></div></div>";
+    }).join(""):'<div class="empty">이 날은 자녀 학원이 없어요. 🎈</div>';
+  }else{
   $("todayAcademies").innerHTML=acs.length?acs.map(function(ac){
     return '<div class="item" style="border-left:10px solid '+state.color+'"><div class="grow"><span class="tag" style="background:'+state.color+'22;color:'+state.color+'">'+esc(ac.subject)+'</span>'
       +'<span class="title">'+esc(ac.name||ac.subject)+"</span>"
@@ -537,6 +557,7 @@ function renderToday(){
   }).join(""):(isOffDay(state,viewDate)
     ?'<div class="empty">🎈 학원 쉬는 날이에요.</div>'
     :'<div class="empty">이 날은 학원이 없어요. 🎈</div>');
+  }
 
   $("taskList").innerHTML=tasks.length?tasks.map(function(t){
     return '<div class="item'+(t.done?" done":"")+'">'
@@ -840,6 +861,11 @@ function applyMode(){
   document.body.dataset.mode=root.mode||"parent";
   $("modeParent").classList.toggle("on",root.mode!=="child");
   $("modeChild").classList.toggle("on",root.mode==="child");
+  var order=root.mode==="child"
+    ?["cardDate","cardWeather","cardEbs","cardAchievement","cardAcademies","cardPlan"]
+    :["cardDate","cardWeather","cardAcademies","cardPlan","cardAchievement","cardEbs"];
+  var tab=$("tab-today");
+  order.forEach(function(id){tab.appendChild($(id));});
   $("modeHint").textContent=root.mode==="child"
     ?childLabel(state,root.children.indexOf(state))+"의 오늘 화면이에요. 일정 관리는 부모 모드에서 해요."
     :"일정과 자녀를 관리하는 화면이에요. 아이 폰에서는 자녀 모드로 바꿔 주세요.";
