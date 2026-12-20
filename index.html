@@ -138,6 +138,11 @@
   .swatches{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}
   .swatch{width:52px;height:52px;border-radius:50%;border:4px solid transparent;padding:0}
   .swatch.on{border-color:#23233a}
+  body[data-mode="child"] .parent-only{display:none !important}
+  body[data-mode="parent"] .child-only{display:none !important}
+  .modebar{display:flex;gap:8px}
+  .modebar button{flex:1;background:#fff;color:var(--ink);border:3px solid var(--line)}
+  .modebar button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
   .childrow{display:flex;gap:10px;align-items:center;border:2px solid var(--line);
     border-radius:16px;padding:12px;margin:10px 0}
   nav{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);
@@ -162,6 +167,18 @@
 
 <main>
   <div class="card">
+    <div class="modebar">
+      <button type="button" id="modeParent">👨‍👩‍👧‍👦 부모 모드</button>
+      <button type="button" id="modeChild">🌞 자녀 모드</button>
+    </div>
+    <p class="muted small" id="modeHint"></p>
+  </div>
+  <div class="card parent-only">
+    <h2>👀 자녀 한눈에 보기</h2>
+    <div id="childrenOverview"></div>
+    <p class="muted small">아이를 누르면 그 아이 화면으로 바뀌어요.</p>
+  </div>
+  <div class="card parent-only">
     <h2>👨‍👩‍👧‍👦 자녀 선택</h2>
     <div class="childbar" id="childBar"></div>
     <p class="muted small">자녀를 누르면 그 아이의 학원표·계획·기록으로 바뀌어요. 색깔로 구분해요.</p>
@@ -182,7 +199,7 @@
       <p class="muted" id="dateLabel" style="margin:12px 0 0;font-weight:700"></p>
     </div>
 
-    <div class="card">
+    <div class="card child-only">
       <h2>🌤️ 지금 날씨</h2>
       <div id="weatherBox">
         <p class="muted" style="margin:0 0 12px">지금 있는 곳의 날씨를 보여줄게요.</p>
@@ -190,19 +207,13 @@
       </div>
     </div>
 
-    <div class="card">
+    <div class="card child-only">
       <h2>📺 EBS 학습 동영상</h2>
       <div class="grid2">
         <a class="linkbtn teal" href="https://mid.ebs.co.kr/" target="_blank" rel="noopener">🎓 EBS 중학</a>
         <a class="linkbtn" href="https://primary.ebs.co.kr/" target="_blank" rel="noopener">🌱 EBS 초등</a>
       </div>
       <p class="muted small">버튼을 누르면 EBS 사이트가 열려요. 강의 재생에는 EBS 로그인이 필요할 수 있어요.</p>
-    </div>
-
-    <div class="card">
-      <h2>👀 자녀 한눈에 보기</h2>
-      <div id="childrenOverview"></div>
-      <p class="muted small">아이를 누르면 그 아이 화면으로 바뀌어요.</p>
     </div>
 
     <div class="card">
@@ -255,13 +266,13 @@
       <div id="weekList"></div>
       <p class="muted small">표는 옆으로 밀어서 볼 수 있어요. 학원 칸을 누르면 수정할 수 있어요.</p>
     </div>
-    <div class="card">
+    <div class="card parent-only">
       <h2>🔔 학원 20분 전 알림</h2>
       <p>모든 자녀의 학원표를 아이폰 캘린더 일정으로 만들면, 앱이 닫혀 있어도 학원 시작 20분 전에 캘린더가 알려줘요.</p>
       <button type="button" class="primary" id="icsBtn">📅 캘린더 알림 파일 만들기</button>
       <p class="muted small">파일을 연 뒤 <b>모두 추가</b>를 눌러 주세요. 학원표가 바뀌면 다시 만들어 추가하되, 예전 일정이 겹치면 캘린더에서 예전 학원 일정을 지워 주세요.</p>
     </div>
-    <div class="card">
+    <div class="card parent-only">
       <h2>🎈 학원 쉬는 날</h2>
       <p>공휴일이나 방학처럼 학원이 쉬는 날짜를 넣어 두면, 그날은 오늘 화면과 자녀 한눈에 보기에서 학원이 숨겨지고 캘린더 알림도 오지 않아요. 자녀마다 따로 정할 수 있어요.</p>
       <label for="offDatePick">쉬는 날짜</label>
@@ -271,7 +282,7 @@
       <div id="offList" style="margin-top:12px"></div>
       <p class="muted small">쉬는 날을 바꾼 뒤에는 캘린더 알림 파일을 다시 만들어 추가해 주세요.</p>
     </div>
-    <div class="card">
+    <div class="card parent-only" id="academyFormCard">
       <h2 id="academyFormTitle">학원 일정 추가</h2>
       <label>요일 (여러 개 고를 수 있어요)</label>
       <div class="chips" id="dayChips"></div>
@@ -345,13 +356,13 @@
       <label>이 자녀의 색깔</label>
       <div class="swatches" id="colorSwatches"></div>
     </div>
-    <div class="card">
+    <div class="card parent-only">
       <h2>👨‍👩‍👧‍👦 자녀 관리</h2>
       <div id="childrenList"></div>
       <button type="button" class="primary" id="addChildBtn">＋ 자녀 추가하기</button>
       <p class="muted small">자녀마다 학원표·학습 계획·달성 기록이 따로 저장돼요.</p>
     </div>
-    <div class="card">
+    <div class="card parent-only">
       <h2>💾 백업하기</h2>
       <p>기록은 이 폰의 이 앱 안에만 저장돼요. 가끔 백업 파일을 만들어 두면 안전해요.</p>
       <button type="button" class="primary" id="exportBtn">⬇️ 백업 파일 내려받기</button>
@@ -437,18 +448,18 @@ function normalizeChild(c,i){
 function loadRoot(){
   try{
     var raw=localStorage.getItem(STORE_KEY);
-    if(!raw){var c=blankChild("첫째",CHILD_COLORS[0]);return {children:[c],activeChildId:c.id};}
+    if(!raw){var c=blankChild("첫째",CHILD_COLORS[0]);return {children:[c],activeChildId:c.id,mode:"parent"};}
     var s=JSON.parse(raw);
     if(s&&Array.isArray(s.children)&&s.children.length){
       var kids=s.children.map(normalizeChild);
       var active=kids.some(function(k){return k.id===s.activeChildId;})?s.activeChildId:kids[0].id;
-      return {children:kids,activeChildId:active};
+      return {children:kids,activeChildId:active,mode:(s.mode==="child"?"child":"parent")};
     }
     /* 예전 한 명 기록을 첫째 자녀로 옮깁니다 */
     var old=normalizeChild(s,0);
     if(!old.profile.name)old.profile.name="첫째";
-    return {children:[old],activeChildId:old.id};
-  }catch(e){var c2=blankChild("첫째",CHILD_COLORS[0]);return {children:[c2],activeChildId:c2.id};}
+    return {children:[old],activeChildId:old.id,mode:"parent"};
+  }catch(e){var c2=blankChild("첫째",CHILD_COLORS[0]);return {children:[c2],activeChildId:c2.id,mode:"parent"};}
 }
 function activeChild(){
   return root.children.find(function(c){return c.id===root.activeChildId;})||root.children[0];
@@ -592,13 +603,16 @@ function renderOffDays(){
 function renderWeek(){
   renderOffDays();
   var todayIdx=weekdayIdx(dateKeyOf(new Date()));
-  if(!state.academies.length){
+  var gridKids=(root.mode==="parent")?root.children:[state];
+  var gridAcademies=[];
+  gridKids.forEach(function(kid){kid.academies.forEach(function(a){gridAcademies.push({kid:kid,ac:a});});});
+  if(!gridAcademies.length){
     $("weekList").innerHTML='<div class="empty">아직 학원 일정이 없어요.<br>아래에서 첫 학원을 추가해 보세요! 🏫</div>';
     return;
   }
   function mins(t){var p=String(t||"15:00").split(":");return (+p[0])*60+(+p[1]||0);}
-  var starts=state.academies.map(function(a){return mins(a.start);});
-  var ends=state.academies.map(function(a){return Math.max(mins(a.end),mins(a.start)+30);});
+  var starts=gridAcademies.map(function(x){return mins(x.ac.start);});
+  var ends=gridAcademies.map(function(x){return Math.max(mins(x.ac.end),mins(x.ac.start)+30);});
   var fromH=Math.floor(Math.min.apply(null,starts)/60);
   var toH=Math.ceil(Math.max.apply(null,ends)/60);
   if(toH<=fromH)toH=fromH+1;
@@ -619,14 +633,15 @@ function renderWeek(){
         +";grid-row:"+(r+2)+'"></div>';
     }
   }
-  state.academies.forEach(function(ac){
+  gridAcademies.forEach(function(entry){
+    var ac=entry.ac,kid=entry.kid;
     var sRow=Math.max(0,Math.round((mins(ac.start)-fromH*60)/30));
     var eRow=Math.min(rows,Math.max(sRow+1,Math.round((Math.max(mins(ac.end),mins(ac.start)+30)-fromH*60)/30)));
     ac.days.forEach(function(dayIdx){
-      html+='<button type="button" class="wg-block" data-edit-ac="'+ac.id+'"'
-        +' style="background:'+state.color+";grid-column:"+(dayIdx+2)
+      html+='<button type="button" class="wg-block" data-edit-ac="'+ac.id+'" data-edit-kid="'+kid.id+'"'
+        +' style="background:'+kid.color+";grid-column:"+(dayIdx+2)
         +";grid-row:"+(sRow+2)+" / "+(eRow+2)+'">'
-        +"<b>"+esc(ac.name||ac.subject)+"</b>"
+        +"<b>"+(root.mode==="parent"?esc(childLabel(kid,root.children.indexOf(kid)))+" · ":"")+esc(ac.name||ac.subject)+"</b>"
         +'<span class="t">'+esc(ac.subject)+" · "+esc(ac.start)+"~"+esc(ac.end)+"</span>"
         +(ac.place?'<span class="t" style="display:block">📍 '+esc(ac.place)+"</span>":"")
         +"</button>";
@@ -636,6 +651,9 @@ function renderWeek(){
   $("weekList").innerHTML=html;
   document.querySelectorAll("[data-edit-ac]").forEach(function(btn){
     btn.onclick=function(){
+      if(root.mode!=="parent"){toast("학원 일정 수정은 부모 모드에서 해요 👨‍👩‍👧‍👦");return;}
+      var kid=root.children.find(function(x){return x.id===btn.dataset.editKid;});
+      if(kid&&kid.id!==state.id){root.activeChildId=kid.id;state=kid;save();renderProfile();renderChildren();}
       var ac=state.academies.find(function(x){return x.id===btn.dataset.editAc;});
       if(!ac)return;
       editingAcademyId=ac.id; pickedDays=ac.days.slice();
@@ -752,11 +770,21 @@ function renderChildren(){
       .sort(function(a,b){return (a.start||"").localeCompare(b.start||"");});
     var a=calcAchievement(c.tasksByDate[viewDate]||[]);
     var st=computeStreaks(c.tasksByDate,c.settings.threshold,today);
+    var nextTxt="";
+    if(viewDate===today&&acs.length){
+      var now=new Date(),nowMin=now.getHours()*60+now.getMinutes();
+      var upcoming=acs.filter(function(ac){var pp=String(ac.start).split(":");return (+pp[0])*60+(+pp[1]||0)>nowMin;});
+      if(upcoming.length){
+        var pp2=String(upcoming[0].start).split(":");
+        var diff=(+pp2[0])*60+(+pp2[1]||0)-nowMin;
+        nextTxt=" · ⏰ 다음 학원 "+upcoming[0].start+" ("+(diff>=60?Math.floor(diff/60)+"시간 "+(diff%60?diff%60+"분 ":""):diff+"분 ")+"뒤)";
+      }else nextTxt=" · 오늘 학원 끝 🎉";
+    }
     return '<button type="button" class="overview-item" data-overview="'+c.id+'" style="border-left-color:'+c.color+'">'
       +'<span class="cdot" style="background:'+c.color+';display:inline-block;vertical-align:-3px"></span> '
       +"<b>"+esc(childLabel(c,i))+"</b>"+(c.profile.grade?' <span class="muted">'+esc(c.profile.grade)+"</span>":"")
       +' <span class="muted">· 달성률 '+a.percent+"% ("+a.completed+"/"+a.planned+"건)"
-      +(st.current?" · 🔥 "+st.current+"일 연속":"")+"</span>"
+      +(st.current?" · 🔥 "+st.current+"일 연속":"")+nextTxt+"</span>"
       +'<div class="muted" style="margin-top:6px">'
       +(acs.length?acs.map(function(ac){return "🏫 "+esc(ac.start)+" "+esc(ac.name||ac.subject);}).join(" · ")
         :(isOffDay(c,viewDate)?"🎈 학원 쉬는 날이에요":"이 날은 학원이 없어요 🎈"))
@@ -808,7 +836,22 @@ function addChild(){
   toast("자녀를 추가했어요. 이름과 학년을 적어 주세요 👨‍👩‍👧‍👦");
   $("profileName").focus();
 }
-function renderAll(){renderProfile();renderChildren();renderToday();renderWeek();renderRecord();}
+function applyMode(){
+  document.body.dataset.mode=root.mode||"parent";
+  $("modeParent").classList.toggle("on",root.mode!=="child");
+  $("modeChild").classList.toggle("on",root.mode==="child");
+  $("modeHint").textContent=root.mode==="child"
+    ?childLabel(state,root.children.indexOf(state))+"의 오늘 화면이에요. 일정 관리는 부모 모드에서 해요."
+    :"일정과 자녀를 관리하는 화면이에요. 아이 폰에서는 자녀 모드로 바꿔 주세요.";
+}
+function setMode(mode){
+  root.mode=mode;save();applyMode();renderAll();
+  document.querySelector('nav button[data-tab="today"]').click();
+  toast(mode==="child"?"자녀 모드로 바꿨어요 🌞":"부모 모드로 바꿨어요 👨‍👩‍👧‍👦");
+}
+$("modeParent").onclick=function(){setMode("parent");};
+$("modeChild").onclick=function(){setMode("child");};
+function renderAll(){applyMode();renderProfile();renderChildren();renderToday();renderWeek();renderRecord();}
 
 /* 탭 */
 document.querySelectorAll("nav button").forEach(function(btn){
@@ -1000,7 +1043,7 @@ $("importFile").onchange=function(){
     else if(data&&Array.isArray(data.academies)&&data.tasksByDate)kids=[normalizeChild(data,0)];
     if(!kids)throw new Error("bad");
     if(!confirm("지금 기록을 백업 파일 내용으로 바꿀까요?"))return;
-    root={children:kids,activeChildId:kids[0].id};
+    root={children:kids,activeChildId:kids[0].id,mode:root.mode||"parent"};
     state=activeChild();
     save();resetTaskForm();resetAcademyForm();renderAll();
     toast("백업을 불러왔어요 💾");
