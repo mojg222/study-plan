@@ -247,6 +247,16 @@
       <p class="muted small">파일을 연 뒤 <b>모두 추가</b>를 눌러 주세요. 학원표가 바뀌면 다시 만들어 추가하되, 예전 일정이 겹치면 캘린더에서 예전 학원 일정을 지워 주세요.</p>
     </div>
     <div class="card">
+      <h2>🎈 학원 쉬는 날</h2>
+      <p>공휴일이나 방학처럼 학원이 쉬는 날짜를 넣어 두면, 그날은 오늘 화면과 자녀 한눈에 보기에서 학원이 숨겨지고 캘린더 알림도 오지 않아요. 자녀마다 따로 정할 수 있어요.</p>
+      <label for="offDatePick">쉬는 날짜</label>
+      <input id="offDatePick" type="date">
+      <div style="height:10px"></div>
+      <button type="button" class="teal" id="offAdd" style="width:100%">＋ 쉬는 날로 추가하기</button>
+      <div id="offList" style="margin-top:12px"></div>
+      <p class="muted small">쉬는 날을 바꾼 뒤에는 캘린더 알림 파일을 다시 만들어 추가해 주세요.</p>
+    </div>
+    <div class="card">
       <h2 id="academyFormTitle">학원 일정 추가</h2>
       <label>요일 (여러 개 고를 수 있어요)</label>
       <div class="chips" id="dayChips"></div>
@@ -395,7 +405,7 @@ var pickedDays=[];
 
 function blankChild(name,color){
   return {id:uid(),profile:{name:name||"",grade:""},color:color||CHILD_COLORS[0],
-    academies:[],tasksByDate:{},settings:{threshold:80}};
+    academies:[],tasksByDate:{},offDates:[],settings:{threshold:80}};
 }
 function normalizeChild(c,i){
   var b=blankChild("",CHILD_COLORS[i%CHILD_COLORS.length]);
@@ -405,6 +415,7 @@ function normalizeChild(c,i){
     color:c.color||b.color,
     academies:Array.isArray(c.academies)?c.academies:[],
     tasksByDate:(c.tasksByDate&&typeof c.tasksByDate==="object")?c.tasksByDate:{},
+    offDates:Array.isArray(c.offDates)?c.offDates.filter(function(k){return /^\d{4}-\d{2}-\d{2}$/.test(k);}):[],
     settings:Object.assign(b.settings,c.settings||{})};
 }
 function loadRoot(){
@@ -440,7 +451,9 @@ function toast(msg){var t=$("toast");t.textContent=msg;t.classList.add("show");
   clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove("show");},2400);}
 function weekdayIdx(key){return (parseKey(key).getDay()+6)%7;}
 function tasksOf(key){return state.tasksByDate[key]||[];}
+function isOffDay(child,key){return (child.offDates||[]).indexOf(key)>=0;}
 function academiesOn(key){
+  if(isOffDay(state,key))return [];
   var idx=weekdayIdx(key);
   return state.academies.filter(function(a){return a.days.indexOf(idx)>=0;})
     .sort(function(a,b){return (a.start||"").localeCompare(b.start||"");});
@@ -494,7 +507,9 @@ function renderToday(){
       +'<div class="muted">🕐 '+esc(ac.start)+" ~ "+esc(ac.end)
       +(ac.place?" · 📍 "+esc(ac.place):"")+(ac.supplies?"<br>🎒 준비물: "+esc(ac.supplies):"")
       +"</div></div></div>";
-  }).join(""):'<div class="empty">이 날은 학원이 없어요. 🎈</div>';
+  }).join(""):(isOffDay(state,viewDate)
+    ?'<div class="empty">🎈 학원 쉬는 날이에요.</div>'
+    :'<div class="empty">이 날은 학원이 없어요. 🎈</div>');
 
   $("taskList").innerHTML=tasks.length?tasks.map(function(t){
     return '<div class="item'+(t.done?" done":"")+'">'
@@ -543,7 +558,23 @@ function resetTaskForm(){
   $("taskCancel").style.display="none";
 }
 
+function renderOffDays(){
+  var list=(state.offDates||[]).slice().sort();
+  $("offList").innerHTML=list.length?list.map(function(key){
+    var d=parseKey(key);
+    return '<div class="item"><div class="grow"><span class="title">🎈 '
+      +d.getFullYear()+"년 "+(d.getMonth()+1)+"월 "+d.getDate()+"일 ("+DAYS[weekdayIdx(key)]+"요일)</span></div>"
+      +'<button type="button" class="smallbtn danger" data-del-off="'+key+'">삭제</button></div>';
+  }).join(""):'<p class="muted" style="margin:4px 0">아직 정한 쉬는 날이 없어요.</p>';
+  document.querySelectorAll("[data-del-off]").forEach(function(btn){
+    btn.onclick=function(){
+      state.offDates=state.offDates.filter(function(k){return k!==btn.dataset.delOff;});
+      save();renderAll();toast("쉬는 날을 지웠어요");
+    };
+  });
+}
 function renderWeek(){
+  renderOffDays();
   var todayIdx=weekdayIdx(dateKeyOf(new Date()));
   $("weekList").innerHTML=DAYS.map(function(day,i){
     var list=state.academies.filter(function(a){return a.days.indexOf(i)>=0;})
@@ -678,7 +709,7 @@ function renderChildren(){
 
   var today=dateKeyOf(new Date()),idx=weekdayIdx(viewDate);
   $("childrenOverview").innerHTML=root.children.map(function(c,i){
-    var acs=c.academies.filter(function(a){return a.days.indexOf(idx)>=0;})
+    var acs=isOffDay(c,viewDate)?[]:c.academies.filter(function(a){return a.days.indexOf(idx)>=0;})
       .sort(function(a,b){return (a.start||"").localeCompare(b.start||"");});
     var a=calcAchievement(c.tasksByDate[viewDate]||[]);
     var st=computeStreaks(c.tasksByDate,c.settings.threshold,today);
@@ -689,7 +720,7 @@ function renderChildren(){
       +(st.current?" · 🔥 "+st.current+"일 연속":"")+"</span>"
       +'<div class="muted" style="margin-top:6px">'
       +(acs.length?acs.map(function(ac){return "🏫 "+esc(ac.start)+" "+esc(ac.name||ac.subject);}).join(" · ")
-        :"이 날은 학원이 없어요 🎈")
+        :(isOffDay(c,viewDate)?"🎈 학원 쉬는 날이에요":"이 날은 학원이 없어요 🎈"))
       +"</div></button>";
   }).join("");
   document.querySelectorAll("[data-overview]").forEach(function(btn){
@@ -841,6 +872,13 @@ function icsFold(line){
   }
   out.push(cur);return out.join("\r\n");
 }
+$("offAdd").onclick=function(){
+  var key=$("offDatePick").value;
+  if(!key){toast("쉬는 날짜를 골라 주세요 🎈");return;}
+  if(isOffDay(state,key)){toast("이미 쉬는 날로 정해져 있어요");return;}
+  state.offDates.push(key);state.offDates.sort();
+  save();renderAll();toast("쉬는 날로 정했어요 🎈");
+};
 $("icsBtn").onclick=function(){
   if(!root.children.some(function(c){return c.academies.length;})){toast("먼저 학원 일정을 추가해 주세요 📅");return;}
   var BYDAY=["MO","TU","WE","TH","FR","SA","SU"];
@@ -865,7 +903,12 @@ $("icsBtn").onclick=function(){
         "DTSTAMP:"+stamp,
         "DTSTART;TZID=Asia/Seoul:"+dateStr+"T"+String(ac.start||"15:00").replace(":","")+"00",
         "DTEND;TZID=Asia/Seoul:"+dateStr+"T"+String(ac.end||"16:00").replace(":","")+"00",
-        "RRULE:FREQ=WEEKLY;BYDAY="+BYDAY[day],
+        "RRULE:FREQ=WEEKLY;BYDAY="+BYDAY[day]);
+      (child.offDates||[]).filter(function(k){return weekdayIdx(k)===day;}).forEach(function(k){
+        lines.push("EXDATE;TZID=Asia/Seoul:"+k.replace(/-/g,"")+"T"
+          +String(ac.start||"15:00").replace(":","")+"00");
+      });
+      lines.push(
         "SUMMARY:"+icsEscape("🏫 "+title),
         "DESCRIPTION:"+icsEscape(desc.join("\n")||"학원 갈 준비를 해요!"));
       if(ac.place)lines.push("LOCATION:"+icsEscape(ac.place));
