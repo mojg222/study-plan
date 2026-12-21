@@ -318,7 +318,7 @@
         <option value="80">80% 이상 완료</option>
         <option value="100">100% 모두 완료</option>
       </select>
-      <p class="muted small">계획이 있는 날만 셀 수 있어요. 오늘 아직 달성 전이면 어제까지의 연속이 그대로 보여요.</p>
+      <p class="muted small">계획이 없는 날(주말·쉬는 날 등)은 연속을 끊지 않아요. 계획이 있는 날 중 달성 기준을 채운 날이 이어지면 연속으로 세고, 오늘 아직 달성 전이면 이전 연속이 그대로 보여요.</p>
     </div>
     <div class="card">
       <h2>🏅 배지</h2>
@@ -402,19 +402,23 @@ function isAchieved(tasks,threshold){
   return calcAchievement(tasks).ratio*100>=threshold;
 }
 function computeStreaks(tasksByDate,threshold,todayKey){
+  function planned(key){return !!(tasksByDate[key]&&tasksByDate[key].length);}
   function hit(key){return isAchieved(tasksByDate[key]||[],threshold);}
-  var cursor=hit(todayKey)?todayKey:addDaysKey(todayKey,-1);
+  /* 계획이 없는 날(주말·쉬는 날 등)은 연속을 끊지 않고 건너뜁니다.
+     계획이 있는데 달성 기준을 못 채운 날에만 연속이 끊깁니다. */
+  var keys=Object.keys(tasksByDate).filter(function(k){return k<=todayKey&&planned(k);}).sort();
+  var best=0,run=0;
+  keys.forEach(function(key){
+    run=hit(key)?run+1:0;
+    if(run>best)best=run;
+  });
+  /* 오늘 계획이 아직 달성 전이면 진행 중으로 보고 이전 연속을 그대로 보여줍니다. */
+  var currentKeys=keys.slice();
+  if(currentKeys.length&&currentKeys[currentKeys.length-1]===todayKey&&!hit(todayKey))currentKeys.pop();
   var current=0;
-  while(hit(cursor)){current++;cursor=addDaysKey(cursor,-1);}
-  var keys=Object.keys(tasksByDate).filter(function(k){return k<=todayKey;}).sort();
-  var best=0;
-  if(keys.length){
-    var run=0,key=keys[0],guard=0;
-    while(key<=todayKey&&guard<4000){
-      run=hit(key)?run+1:0;
-      if(run>best)best=run;
-      key=addDaysKey(key,1);guard++;
-    }
+  for(var i=currentKeys.length-1;i>=0;i--){
+    if(!hit(currentKeys[i]))break;
+    current++;
   }
   return {current:current,best:Math.max(best,current)};
 }
