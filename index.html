@@ -157,6 +157,20 @@
     transition:.25s;z-index:20;max-width:92vw;text-align:center}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
   @media (max-width:420px){.ringwrap{flex-direction:column}.counts{width:100%}.badges{grid-template-columns:repeat(2,1fr)}}
+
+  nav{grid-template-columns:repeat(5,1fr)}
+  nav button{font-size:13px;padding:4px 2px}
+  .chessboard{display:grid;grid-template-columns:repeat(8,1fr);border:4px solid #8a5a33;border-radius:10px;overflow:hidden;max-width:520px;margin:10px auto}
+  .chsq{aspect-ratio:1;border:0;border-radius:0;padding:0;font-size:clamp(26px,8.5vw,44px);line-height:1;position:relative;cursor:pointer;min-height:0}
+  .chsq.light{background:#f0d9b5}.chsq.dark{background:#b58863}
+  .chsq.sel{box-shadow:inset 0 0 0 4px #2e9e5b}
+  .chsq.last{box-shadow:inset 0 0 0 4px rgba(255,200,0,.85)}
+  .chsq .dot{position:absolute;inset:36%;border-radius:50%;background:rgba(46,158,91,.75);pointer-events:none}
+  .chsq .ring{position:absolute;inset:4%;border:4px solid rgba(46,158,91,.85);border-radius:50%;pointer-events:none}
+  .chessbar{display:flex;gap:8px;flex-wrap:wrap}
+  .chessbar button{flex:1;min-width:100px}
+  .chessstatus{font-size:19px;font-weight:800;text-align:center;margin:8px 0}
+  .captured{min-height:30px;font-size:24px;text-align:center;letter-spacing:2px}
 </style>
 </head>
 <body>
@@ -339,6 +353,31 @@
     </div>
   </section>
 
+  <!-- 체스 -->
+  <section class="tab" id="tab-chess">
+    <div class="card">
+      <h2>♟️ 체스</h2>
+      <div class="chessbar">
+        <button type="button" class="primary" id="chessModeAi">🤖 컴퓨터와 대결</button>
+        <button type="button" class="ghost" id="chessMode2p">👫 둘이서 대결</button>
+      </div>
+      <label for="chessLevel">컴퓨터 실력</label>
+      <select id="chessLevel">
+        <option value="easy">쉬움 (초등 추천)</option>
+        <option value="normal">보통 (중등 추천)</option>
+      </select>
+      <div class="captured" id="chessCapturedByWhite" aria-label="흰색이 잡은 말"></div>
+      <div class="chessboard" id="chessBoard" aria-label="체스판"></div>
+      <div class="captured" id="chessCapturedByBlack" aria-label="검은색이 잡은 말"></div>
+      <p class="chessstatus" id="chessStatus">흰색 차례예요</p>
+      <div class="chessbar">
+        <button type="button" class="primary" id="chessNew">새 게임</button>
+        <button type="button" class="ghost" id="chessUndo">↩️ 한 수 무르기</button>
+      </div>
+      <p class="muted small">말을 누르면 갈 수 있는 칸이 초록 점으로 보여요. 폰이 끝까지 가면 퀸으로 바뀌어요. 캐슬링과 앙파상도 돼요. 게임은 이 폰에 저장돼서 나중에 이어서 할 수 있어요.</p>
+    </div>
+  </section>
+
   <!-- 설정 -->
   <section class="tab" id="tab-settings">
     <div class="card">
@@ -379,6 +418,7 @@
   <button type="button" data-tab="today" class="on"><span class="ico">🌞</span>오늘</button>
   <button type="button" data-tab="week"><span class="ico">📅</span>학원표</button>
   <button type="button" data-tab="record"><span class="ico">🔥</span>기록</button>
+  <button type="button" data-tab="chess"><span class="ico">♟️</span>체스</button>
   <button type="button" data-tab="settings"><span class="ico">⚙️</span>설정</button>
 </nav>
 <div class="toast" id="toast" role="status"></div>
@@ -1160,6 +1200,239 @@ fillSubjects($("taskSubject"));
 fillSubjects($("acSubject"));
 renderDayChips();
 renderAll();
+
+
+/*CHESS-ENGINE-START*/
+/* 체스 규칙 엔진 */
+var CH_VAL={p:100,n:320,b:330,r:500,q:900,k:20000};
+function chInitial(){
+  var back="rnbqkbnr",b=new Array(64).fill("");
+  for(var i=0;i<8;i++){b[i]=back[i];b[8+i]="p";b[48+i]="P";b[56+i]=back[i].toUpperCase();}
+  return {b:b,turn:"w",castle:"KQkq",ep:-1,half:0};
+}
+function chClone(g){return {b:g.b.slice(),turn:g.turn,castle:g.castle,ep:g.ep,half:g.half};}
+function chColor(pc){return pc?(pc===pc.toUpperCase()?"w":"b"):"";}
+function chIn(r,c){return r>=0&&r<8&&c>=0&&c<8;}
+function chAttacked(b,sq,by){
+  var r=Math.floor(sq/8),c=sq%8,i,rr,cc,pc;
+  var pr=by==="w"?r+1:r-1;
+  [-1,1].forEach(function(dc){if(chIn(pr,c+dc)&&b[pr*8+c+dc]===(by==="w"?"P":"p"))pc=1;});
+  if(pc)return true;
+  var kn=[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
+  for(i=0;i<8;i++){rr=r+kn[i][0];cc=c+kn[i][1];if(chIn(rr,cc)&&b[rr*8+cc]===(by==="w"?"N":"n"))return true;}
+  for(var dr=-1;dr<=1;dr++)for(var dc=-1;dc<=1;dc++){if(!dr&&!dc)continue;rr=r+dr;cc=c+dc;
+    if(chIn(rr,cc)&&b[rr*8+cc]===(by==="w"?"K":"k"))return true;}
+  var dirs=[[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]];
+  for(i=0;i<8;i++){rr=r;cc=c;
+    while(true){rr+=dirs[i][0];cc+=dirs[i][1];if(!chIn(rr,cc))break;
+      var q=b[rr*8+cc];if(!q)continue;
+      if(chColor(q)===by){var t=q.toLowerCase();
+        if(i<4&&(t==="r"||t==="q"))return true;
+        if(i>=4&&(t==="b"||t==="q"))return true;}
+      break;}}
+  return false;
+}
+function chPseudo(g){
+  var moves=[],b=g.b,turn=g.turn;
+  for(var sq=0;sq<64;sq++){var pc=b[sq];if(!pc||chColor(pc)!==turn)continue;
+    var r=Math.floor(sq/8),c=sq%8,t=pc.toLowerCase();
+    function add(to,extra){var m={from:sq,to:to};if(extra)for(var k in extra)m[k]=extra[k];moves.push(m);}
+    if(t==="p"){
+      var dir=turn==="w"?-1:1,start=turn==="w"?6:1,promoRow=turn==="w"?0:7;
+      var one=(r+dir)*8+c;
+      if(chIn(r+dir,c)&&!b[one]){add(one,r+dir===promoRow?{promo:"q"}:null);
+        var two=(r+2*dir)*8+c;
+        if(r===start&&!b[two])add(two,{double:true});}
+      [-1,1].forEach(function(dc){var rr=r+dir,cc=c+dc;if(!chIn(rr,cc))return;var to=rr*8+cc;
+        if(b[to]&&chColor(b[to])!==turn)add(to,rr===promoRow?{promo:"q"}:null);
+        else if(to===g.ep)add(to,{ep:true});});
+    }else if(t==="n"||t==="k"){
+      var ds=t==="n"?[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]
+                     :[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+      ds.forEach(function(d){var rr=r+d[0],cc=c+d[1];if(!chIn(rr,cc))return;var to=rr*8+cc;
+        if(!b[to]||chColor(b[to])!==turn)add(to);});
+      if(t==="k"){
+        var home=turn==="w"?60:4,enemy=turn==="w"?"b":"w";
+        if(sq===home&&!chAttacked(b,sq,enemy)){
+          var ks=turn==="w"?"K":"k",qs=turn==="w"?"Q":"q";
+          if(g.castle.indexOf(ks)>=0&&!b[home+1]&&!b[home+2]&&b[home+3]===(turn==="w"?"R":"r")
+             &&!chAttacked(b,home+1,enemy)&&!chAttacked(b,home+2,enemy))add(home+2,{castle:"K"});
+          if(g.castle.indexOf(qs)>=0&&!b[home-1]&&!b[home-2]&&!b[home-3]&&b[home-4]===(turn==="w"?"R":"r")
+             &&!chAttacked(b,home-1,enemy)&&!chAttacked(b,home-2,enemy))add(home-2,{castle:"Q"});
+        }
+      }
+    }else{
+      var dirs2=t==="r"?[[-1,0],[1,0],[0,-1],[0,1]]
+               :t==="b"?[[-1,-1],[-1,1],[1,-1],[1,1]]
+               :[[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]];
+      dirs2.forEach(function(d){var rr=r,cc=c;
+        while(true){rr+=d[0];cc+=d[1];if(!chIn(rr,cc))break;var to=rr*8+cc;
+          if(!b[to])add(to);
+          else{if(chColor(b[to])!==turn)add(to);break;}}});
+    }
+  }
+  return moves;
+}
+function chApply(g,m){
+  var n=chClone(g),pc=n.b[m.from],turn=g.turn;
+  n.half=(pc.toLowerCase()==="p"||n.b[m.to])?0:g.half+1;
+  if(m.ep)n.b[m.to+(turn==="w"?8:-8)]="";
+  n.b[m.to]=m.promo?(turn==="w"?"Q":"q"):pc;
+  n.b[m.from]="";
+  if(m.castle){var home=turn==="w"?60:4;
+    if(m.castle==="K"){n.b[home+1]=n.b[home+3];n.b[home+3]="";}
+    else{n.b[home-1]=n.b[home-4];n.b[home-4]="";}}
+  var rights=n.castle;
+  if(pc==="K")rights=rights.replace("K","").replace("Q","");
+  if(pc==="k")rights=rights.replace("k","").replace("q","");
+  [[63,"K"],[56,"Q"],[7,"k"],[0,"q"]].forEach(function(x){
+    if(m.from===x[0]||m.to===x[0])rights=rights.replace(x[1],"");});
+  n.castle=rights;
+  n.ep=m.double?(m.from+m.to)/2:-1;
+  n.turn=turn==="w"?"b":"w";
+  return n;
+}
+function chLegal(g){
+  return chPseudo(g).filter(function(m){
+    var n=chApply(g,m),king=n.b.indexOf(g.turn==="w"?"K":"k");
+    return !chAttacked(n.b,king,g.turn==="w"?"b":"w");});
+}
+function chInCheck(g,color){
+  return chAttacked(g.b,g.b.indexOf(color==="w"?"K":"k"),color==="w"?"b":"w");
+}
+function chEval(g){
+  var score=0;
+  for(var sq=0;sq<64;sq++){var pc=g.b[sq];if(!pc)continue;
+    var r=Math.floor(sq/8),c=sq%8,t=pc.toLowerCase(),v=CH_VAL[t];
+    if(t==="n"||t==="b")v+=(3.5-Math.abs(3.5-c))*(3.5-Math.abs(3.5-r))*4;
+    if(t==="p")v+=(chColor(pc)==="w"?(6-r):(r-1))*6;
+    score+=chColor(pc)==="w"?v:-v;}
+  return score;
+}
+function chSearch(g,depth,alpha,beta){
+  var moves=chLegal(g);
+  if(!moves.length)return chInCheck(g,g.turn)?(g.turn==="w"?-100000-depth:100000+depth):0;
+  if(depth===0||g.half>=100)return chEval(g);
+  moves.sort(function(a,b2){return (g.b[b2.to]?CH_VAL[g.b[b2.to].toLowerCase()]:0)-(g.b[a.to]?CH_VAL[g.b[a.to].toLowerCase()]:0);});
+  var i,val;
+  if(g.turn==="w"){val=-Infinity;
+    for(i=0;i<moves.length;i++){val=Math.max(val,chSearch(chApply(g,moves[i]),depth-1,alpha,beta));
+      alpha=Math.max(alpha,val);if(beta<=alpha)break;}
+  }else{val=Infinity;
+    for(i=0;i<moves.length;i++){val=Math.min(val,chSearch(chApply(g,moves[i]),depth-1,alpha,beta));
+      beta=Math.min(beta,val);if(beta<=alpha)break;}}
+  return val;
+}
+function chBestMove(g,level){
+  var moves=chLegal(g);if(!moves.length)return null;
+  if(level==="easy"&&Math.random()<0.35)return moves[Math.floor(Math.random()*moves.length)];
+  var depth=level==="easy"?1:3,best=null,bestVal=g.turn==="w"?-Infinity:Infinity;
+  moves.sort(function(){return Math.random()-0.5;});
+  moves.forEach(function(m){var v=chSearch(chApply(g,m),depth-1,-Infinity,Infinity);
+    if(g.turn==="w"?v>bestVal:v<bestVal){bestVal=v;best=m;}});
+  return best;
+}
+/*CHESS-ENGINE-END*/
+
+/* 체스 화면 */
+var CH_GLYPH={K:"♔",Q:"♕",R:"♖",B:"♗",N:"♘",P:"♙",k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"};
+var chess={game:chInitial(),mode:"ai",level:"easy",selected:-1,history:[],last:null,over:false};
+try{var savedChess=JSON.parse(localStorage.getItem("studyPlanChess.v1")||"null");
+  if(savedChess&&savedChess.game&&savedChess.game.b&&savedChess.game.b.length===64)chess=savedChess;
+}catch(e){}
+function chessSave(){try{localStorage.setItem("studyPlanChess.v1",JSON.stringify(chess));}catch(e){}}
+function chessRender(){
+  var board=$("chessBoard");if(!board)return;
+  var legal=chess.over?[]:chLegal(chess.game);
+  var targets=legal.filter(function(m){return m.from===chess.selected;});
+  board.innerHTML="";
+  for(var sq=0;sq<64;sq++){
+    (function(sq){
+      var r=Math.floor(sq/8),c=sq%8,pc=chess.game.b[sq];
+      var btn=document.createElement("button");btn.type="button";
+      btn.className="chsq "+((r+c)%2?"dark":"light");
+      if(sq===chess.selected)btn.classList.add("sel");
+      if(chess.last&&(sq===chess.last.from||sq===chess.last.to))btn.classList.add("last");
+      btn.textContent=pc?CH_GLYPH[pc]:"";
+      btn.style.color=pc&&chColor(pc)==="w"?"#fff":"#111";
+      btn.style.textShadow=pc&&chColor(pc)==="w"?"0 1px 2px #000,0 0 3px #000":"0 1px 1px rgba(255,255,255,.5)";
+      var t=targets.filter(function(m){return m.to===sq;})[0];
+      if(t){var mark=document.createElement("span");mark.className=chess.game.b[sq]||t.ep?"ring":"dot";btn.appendChild(mark);}
+      btn.setAttribute("aria-label","abcdefgh"[c]+(8-r)+(pc?" "+pc:""));
+      btn.onclick=function(){chessTap(sq);};
+      board.appendChild(btn);
+    })(sq);
+  }
+  var startCount={p:8,n:2,b:2,r:2,q:1},now={w:{},b:{}};
+  chess.game.b.forEach(function(pc){if(pc){var col=chColor(pc),t=pc.toLowerCase();now[col][t]=(now[col][t]||0)+1;}});
+  function captured(color){var out="";
+    ["q","r","b","n","p"].forEach(function(t){
+      var missing=(startCount[t]||0)-(now[color][t]||0);
+      for(var i=0;i<missing;i++)out+=CH_GLYPH[color==="w"?t.toUpperCase():t];});
+    return out;}
+  $("chessCapturedByWhite").textContent=captured("b");
+  $("chessCapturedByBlack").textContent=captured("w");
+  $("chessModeAi").className=chess.mode==="ai"?"primary":"ghost";
+  $("chessMode2p").className=chess.mode==="2p"?"primary":"ghost";
+  $("chessLevel").value=chess.level;
+  var status;
+  if(chess.over)status=chess.over;
+  else{
+    var who=chess.game.turn==="w"?"흰색":"검은색";
+    status=(chess.mode==="ai"?(chess.game.turn==="w"?"내 차례예요 (흰색)":"컴퓨터 차례예요 (검은색)"):(who+" 차례예요"));
+    if(chInCheck(chess.game,chess.game.turn))status+=" · 체크!";
+  }
+  $("chessStatus").textContent=status;
+}
+function chessFinishCheck(){
+  var moves=chLegal(chess.game);
+  if(!moves.length){
+    if(chInCheck(chess.game,chess.game.turn)){
+      var winner=chess.game.turn==="w"?"검은색":"흰색";
+      chess.over="🏆 체크메이트! "+winner+" 승리예요";
+    }else chess.over="🤝 스테일메이트, 무승부예요";
+  }else if(chess.game.half>=100)chess.over="🤝 50수 규칙으로 무승부예요";
+}
+function chessDoMove(m){
+  chess.history.push(JSON.stringify({game:chess.game,last:chess.last}));
+  chess.game=chApply(chess.game,m);chess.last={from:m.from,to:m.to};chess.selected=-1;
+  chessFinishCheck();chessSave();chessRender();
+  if(!chess.over&&chess.mode==="ai"&&chess.game.turn==="b"){
+    setTimeout(function(){
+      var ai=chBestMove(chess.game,chess.level);
+      if(ai){chess.history.push(JSON.stringify({game:chess.game,last:chess.last}));
+        chess.game=chApply(chess.game,ai);chess.last={from:ai.from,to:ai.to};
+        chessFinishCheck();chessSave();chessRender();}
+    },350);
+  }
+}
+function chessTap(sq){
+  if(chess.over)return;
+  if(chess.mode==="ai"&&chess.game.turn==="b")return;
+  var pc=chess.game.b[sq];
+  if(chess.selected>=0){
+    var m=chLegal(chess.game).filter(function(x){return x.from===chess.selected&&x.to===sq;})[0];
+    if(m){chessDoMove(m);return;}
+  }
+  chess.selected=(pc&&chColor(pc)===chess.game.turn)?sq:-1;
+  chessRender();
+}
+function chessNewGame(){
+  chess.game=chInitial();chess.selected=-1;chess.history=[];chess.last=null;chess.over=false;
+  chessSave();chessRender();
+}
+$("chessNew").onclick=chessNewGame;
+$("chessModeAi").onclick=function(){chess.mode="ai";chessNewGame();};
+$("chessMode2p").onclick=function(){chess.mode="2p";chessNewGame();};
+$("chessLevel").onchange=function(){chess.level=this.value;chessSave();chessRender();};
+$("chessUndo").onclick=function(){
+  if(!chess.history.length)return;
+  var steps=(chess.mode==="ai"&&chess.history.length>=2)?2:1,prev=null;
+  for(var i=0;i<steps;i++)prev=JSON.parse(chess.history.pop());
+  chess.game=prev.game;chess.last=prev.last;chess.selected=-1;chess.over=false;
+  chessSave();chessRender();
+};
+chessRender();
 
 if("serviceWorker" in navigator){
   window.addEventListener("load",function(){
